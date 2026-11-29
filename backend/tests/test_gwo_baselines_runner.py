@@ -49,6 +49,13 @@ def test_runner_every_method(method, small_ctx, scenario, fire_model):
         assert len(row["history"]) >= 2
 
 
+def test_runner_gives_pso_and_gwo_the_same_swarm_size(small_ctx, scenario, fire_model):
+    kw = {"n_particles": 6, "iterations": 2, "patience": None}
+    a = run("pso", scenario, small_ctx, fire_model, n_units=2, optimiser_kwargs=kw)
+    b = run("gwo", scenario, small_ctx, fire_model, n_units=2, optimiser_kwargs=kw)
+    assert a["n_evals"] == b["n_evals"] == 6 * 3
+
+
 def test_runner_rejects_unknown_method(small_ctx, scenario, fire_model):
     with pytest.raises(ValueError):
         run("abc", scenario, small_ctx, fire_model)

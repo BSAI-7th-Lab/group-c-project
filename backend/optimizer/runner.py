@@ -54,6 +54,8 @@ def run(
             res = pso(fit, lower, upper, seed=seed, **opt_kw)
             x, history = res.best_x, res.history
         elif method == "gwo":
+            if "n_particles" in opt_kw:            # same budget keyword for both swarms
+                opt_kw["n_wolves"] = opt_kw.pop("n_particles")
             res = gwo(fit, lower, upper, seed=seed, **opt_kw)
             x, history = res.best_x, res.history
         elif method == "random":
