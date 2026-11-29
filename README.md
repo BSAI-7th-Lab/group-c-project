@@ -139,13 +139,20 @@ group-c-project/
 │   │   ├── gwo.py              #   Grey Wolf Optimizer (from scratch)
 │   │   ├── baselines.py        #   no response, random, greedy downwind arc
 │   │   ├── replan.py           #   re-planning after a wind change (warm-start PSO)
-│   │   └── runner.py           #   run(method, scenario, ...) for experiments
+│   │   ├── runner.py           #   run(method, scenario, ...) for experiments
+│   │   └── export.py           #   JSON shapes the dashboard reads (API contract)
+│   ├── demo/                   # demo data until the real layers exist
+│   │   ├── standin_fire.py     #   stand-in fire model (records ignition times)
+│   │   ├── synthetic_park.py   #   synthetic grid, risk, stations, travel time
+│   │   ├── build_demo.py       #   runs the optimizer, writes frontend/data/demo/
+│   │   └── mock_api.py         #   stdlib mock of the API, for testing live mode
 │   └── tests/                  # pytest suite
 ├── frontend/
 │   ├── index.html              # dashboard page
 │   ├── css/style.css
-│   ├── js/map.js               # Leaflet map
-│   └── data/                   # park_boundary.geojson (from GIS step)
+│   ├── js/                     # app, map, grid maths, data sources, SVG charts
+│   ├── tests/                  # Node unit tests (node --test)
+│   └── data/                   # demo/ (generated); park_boundary.geojson (GIS step)
 ├── .gitignore
 └── README.md
 ```
@@ -180,6 +187,18 @@ cd frontend
 python -m http.server 8000
 # open http://localhost:8000
 ```
+
+By default it uses the demo data in `frontend/data/demo/`. That is a synthetic grid with a stand-in fire model, and the plans in it come from the real PSO, GWO and baselines. To rebuild it, run `python -m demo.build_demo` in `backend/` (about 5 minutes). To try the live-API mode before the FastAPI app exists, start `python -m demo.mock_api` in `backend/` and open `http://localhost:8000/?api=http://localhost:8001/api`.
+
+| Feature | Jira |
+|---|---|
+| Fire-risk layer with opacity control and legend | GC-36 |
+| Click the map to set the ignition point; wind direction and speed with a compass | GC-36 |
+| Fire-spread animation with play/pause and a time slider | GC-36 |
+| Unit positions with their 3 x 3 suppressed blocks, crew routes from the stations, arrival times | GC-37 |
+| Burned-area chart for every method (% change vs no response) and PSO vs GWO convergence | GC-37 |
+
+**Frontend tests:** `node --test "frontend/tests/*.test.mjs"` (Node 18+).
 
 ---
 
@@ -266,6 +285,15 @@ flowchart LR
 | Wind direction | degrees | Direction the wind blows **toward**. Open-Meteo gives where it comes **from**, so add 180° |
 | `scenario["wind_change"]` | `{"step": int, "wind_dir_deg": float}`, optional | Wind turns at `step`. The fire model reads the wind each step through `wind_direction_at(scenario, t)` |
 
+**API for the dashboard (GC-33).** The dashboard calls these endpoints. The JSON shapes are defined and documented in `backend/optimizer/export.py`, and `backend/demo/mock_api.py` is a working example.
+
+| Endpoint | Request | Response |
+|---|---|---|
+| `GET /api/grid` | – | `rows, cols, cell_m, bounds, minutes_per_step, stations, burnable[], risk[], travel_minutes[]` (flat, row-major) |
+| `GET /api/scenarios` | – | `{scenarios: [...]}` (may be empty) |
+| `POST /api/simulate` | `ignition, wind_dir_deg, wind_speed_kmh` | `steps, minutes_per_step, burned_cells, ignited: [[cell, step], ...]` |
+| `POST /api/optimize` | the same, plus `n_units, method` | the simulate fields, plus `cells, arrival_minutes, routes, history, fitness, n_evals, runtime_s` |
+
 ---
 
 ## Evaluation plan
@@ -339,12 +367,14 @@ gantt
 | GC-25 | Fitness function and PSO optimizer | Mustafa | ✅ Done |
 | GC-26 | GWO, baselines and `run()` interface | Mustafa | ✅ Done |
 | GC-35 | Adaptive re-planning with warm-start PSO | Mustafa | ✅ Done |
+| GC-36 | Dashboard: risk layer, click-to-ignite, wind controls, fire animation | Mustafa | ✅ Done |
+| GC-37 | Dashboard: units, crew routes, result charts, polish | Mustafa | ✅ Done |
 | GC-9 – GC-11 | Data, 100 m grid, travel time, risk layers | Khubaib | ⏳ Planned |
 | GC-12 – GC-14 | Repo/API skeleton, fire model | Zain | ⏳ Planned |
 | GC-17, GC-18 | Style guide, road graph | Abdullah | ⏳ Planned |
 | GC-19, GC-20 | Proposal, literature review | Qasim | ⏳ Planned |
 
-The optimizer is currently tested with a small stand-in fire model (`backend/tests/conftest.py`). It switches to the real model once GC-13/GC-14 are merged.
+The optimizer and dashboard currently run on a stand-in fire model and a synthetic grid (`backend/demo/`). They switch to the real model and GIS layers once GC-10/11/13/21/27 land: the JSON shapes stay the same, so the dashboard code does not change.
 
 ---
 
