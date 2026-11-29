@@ -153,6 +153,7 @@ group-c-project/
 │   ├── js/                     # app, map, grid maths, data sources, SVG charts
 │   ├── tests/                  # Node unit tests (node --test)
 │   └── data/                   # demo/ (generated); park_boundary.geojson (GIS step)
+├── postman/                    # Postman collection + environment (API tests)
 ├── .gitignore
 └── README.md
 ```
@@ -199,6 +200,8 @@ By default it uses the demo data in `frontend/data/demo/`. That is a synthetic g
 | Burned-area chart for every method (% change vs no response) and PSO vs GWO convergence | GC-37 |
 
 **Frontend tests:** `node --test "frontend/tests/*.test.mjs"` (Node 18+).
+
+**API tests (Postman):** import the two files in `postman/` into Postman, or run them from the command line with `npx newman run postman/Margalla_Wildfire_API.postman_collection.json -e postman/Local_mock_API.postman_environment.json`. That runs 7 requests and 17 assertions; see `postman/README.md`.
 
 ---
 
@@ -369,6 +372,7 @@ gantt
 | GC-35 | Adaptive re-planning with warm-start PSO | Mustafa | ✅ Done |
 | GC-36 | Dashboard: risk layer, click-to-ignite, wind controls, fire animation | Mustafa | ✅ Done |
 | GC-37 | Dashboard: units, crew routes, result charts, polish | Mustafa | ✅ Done |
+| GC-43 | Postman collection and API tests | Mustafa | ✅ Done |
 | GC-9 – GC-11 | Data, 100 m grid, travel time, risk layers | Khubaib | ⏳ Planned |
 | GC-12 – GC-14 | Repo/API skeleton, fire model | Zain | ⏳ Planned |
 | GC-17, GC-18 | Style guide, road graph | Abdullah | ⏳ Planned |
