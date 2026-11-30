@@ -12,9 +12,16 @@ the real cellular-automaton fire model (firemodel/ca.py). The demo grid is
 flat, so slope plays no part yet. The real 100 m park grid (GC-10/GC-11), the
 learned risk map (GC-21) and the ACO routes (GC-27) replace it when they are ready;
 the crew routes are the demo grid's shortest paths until then.
+
+Pre-computed scenarios (GC-34) live in data/scenarios/, written by
+`python -m experiments.precompute_scenarios`. A request that matches one of them
+is answered from the file at once, so nothing waits during the live demo.
 """
 
 from __future__ import annotations
+
+import json
+from pathlib import Path
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request
@@ -25,7 +32,7 @@ from pydantic import BaseModel, Field
 
 from demo.synthetic_park import build_park
 from firemodel.ca import simulate
-from optimizer.export import fire_payload, grid_payload, run_payload
+from optimizer.export import fire_payload, flat, grid_payload, run_payload
 from optimizer.response import GridContext, decode, empty_schedule, suppression_schedule
 from optimizer.runner import METHODS, run
 
@@ -54,6 +61,10 @@ class OptimizeRequest(FireRequest):
     method: str = "pso"
 
 
+class RoutesRequest(BaseModel):
+    cells: list[tuple[int, int]] = Field(min_length=1, max_length=10)
+
+
 @app.exception_handler(RequestValidationError)
 async def bad_request(request: Request, exc: RequestValidationError) -> JSONResponse:
     """Invalid input is a 400 with a short reason (the request body is not echoed back)."""
@@ -74,6 +85,48 @@ def scenario_from(req: FireRequest) -> dict:
             "wind_speed_kmh": req.wind_speed_kmh, "cell_m": PARK.cell_m, "steps": STEPS}
 
 
+def route_for(cells) -> list[dict]:
+    return [{"unit": u + 1, **PARK.route(int(r), int(c))} for u, (r, c) in enumerate(cells)]
+
+
+def run_result(sc: dict, method: str, n_units: int, budget: dict = BUDGET) -> dict:
+    """One method on one scenario, in the dashboard's run shape (optimizer/export.py)."""
+    row = run(method, sc, CTX, simulate, n_units=n_units, seed=0, fitness_kwargs={"seeds": SEEDS},
+              optimiser_kwargs=budget if method in ("pso", "gwo") else None)
+    if method == "none":
+        schedule, cells = empty_schedule(CTX), []
+    else:
+        plan = decode(np.asarray(row["cells"], dtype=float).ravel(), CTX)
+        schedule, cells = suppression_schedule(plan, CTX), plan.cells.tolist()
+    fire = fire_payload(simulate(sc, schedule, SEEDS[0], record=True), STEPS, MINUTES_PER_STEP)
+    return run_payload(row, fire, [PARK.travel_minutes[r, c] for r, c in cells], route_for(cells))
+
+
+def cache_key(ignition, wind_dir_deg: float, wind_speed_kmh: float, n_units: int, method: str) -> tuple:
+    units = 0 if method == "none" else int(n_units)
+    return (int(ignition[0]), int(ignition[1]), round(float(wind_dir_deg) % 360, 1),
+            round(float(wind_speed_kmh), 1), units, method)
+
+
+def load_scenarios(folder: Path) -> tuple[list[dict], dict, dict]:
+    """Index, files by id and runs by cache key of the pre-computed scenarios (empty if none)."""
+    index_file = folder / "scenarios.json"
+    if not index_file.exists():
+        return [], {}, {}
+    index = json.loads(index_file.read_text(encoding="utf-8"))["scenarios"]
+    files, runs = {}, {}
+    for meta in index:
+        data = json.loads((folder / meta["file"]).read_text(encoding="utf-8"))
+        files[meta["id"]] = data
+        for method, result in data["runs"].items():
+            runs[cache_key(data["ignition"], data["wind_dir_deg"], data["wind_speed_kmh"], data["n_units"], method)] = result
+    return index, files, runs
+
+
+SCENARIO_DIR = Path(__file__).resolve().parents[1] / "data" / "scenarios"
+SCENARIO_INDEX, SCENARIO_FILES, PRECOMPUTED = load_scenarios(SCENARIO_DIR)
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {"status": "ok"}
@@ -85,14 +138,29 @@ def grid() -> dict:
                         MINUTES_PER_STEP, STATIONS)
 
 
+@app.get("/api/risk-map")
+def risk_map() -> dict:
+    return {"rows": PARK.rows, "cols": PARK.cols, "bounds": grid()["bounds"], "risk": flat(PARK.risk, 3)}
+
+
 @app.get("/api/scenarios")
 def scenarios() -> dict:
-    return {"scenarios": []}          # pre-computed scenarios come with GC-31 / GC-34
+    return {"scenarios": SCENARIO_INDEX}
+
+
+@app.get("/api/scenarios/{scenario_id}")
+def scenario(scenario_id: str) -> dict:
+    if scenario_id not in SCENARIO_FILES:
+        raise HTTPException(404, "unknown scenario")
+    return SCENARIO_FILES[scenario_id]
 
 
 @app.post("/api/simulate")
 def simulate_fire(req: FireRequest) -> dict:
     sc = scenario_from(req)
+    hit = PRECOMPUTED.get(cache_key(req.ignition, req.wind_dir_deg, req.wind_speed_kmh, 0, "none"))
+    if hit:
+        return hit
     no_units = empty_schedule(CTX)
     out = fire_payload(simulate(sc, no_units, SEEDS[0], record=True), STEPS, MINUTES_PER_STEP)
     out["mean_burned_cells"] = float(np.mean([simulate(sc, no_units, s).sum() for s in SEEDS]))
@@ -105,10 +173,16 @@ def optimize(req: OptimizeRequest) -> dict:
     if req.method not in allowed:
         raise HTTPException(400, f"method must be one of {allowed}")
     sc = scenario_from(req)
-    row = run(req.method, sc, CTX, simulate, n_units=req.n_units, seed=0, fitness_kwargs={"seeds": SEEDS},
-              optimiser_kwargs=BUDGET if req.method in ("pso", "gwo") else None)
-    plan = decode(np.asarray(row["cells"], dtype=float).ravel(), CTX)
-    fire = fire_payload(simulate(sc, suppression_schedule(plan, CTX), SEEDS[0], record=True), STEPS, MINUTES_PER_STEP)
-    cells = plan.cells.tolist()
-    routes = [{"unit": u + 1, **PARK.route(r, c)} for u, (r, c) in enumerate(cells)]
-    return run_payload(row, fire, [PARK.travel_minutes[r, c] for r, c in cells], routes)
+    hit = PRECOMPUTED.get(cache_key(req.ignition, req.wind_dir_deg, req.wind_speed_kmh, req.n_units, req.method))
+    return hit or run_result(sc, req.method, req.n_units)
+
+
+@app.post("/api/routes")
+def routes(req: RoutesRequest) -> dict:
+    """Crew routes from the nearest station to each unit cell (shortest paths until ACO, GC-27)."""
+    for r, c in req.cells:
+        if not (0 <= r < PARK.rows and 0 <= c < PARK.cols):
+            raise HTTPException(400, f"cell {[r, c]} is outside the {PARK.rows} x {PARK.cols} grid")
+        if not np.isfinite(PARK.travel_minutes[r, c]):
+            raise HTTPException(400, f"cell {[r, c]} cannot be reached by a crew")
+    return {"routes": route_for(req.cells)}

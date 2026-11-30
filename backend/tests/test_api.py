@@ -21,7 +21,7 @@ def test_grid_layers_match_rows_times_cols():
 
 
 def test_scenarios_is_a_list():
-    assert client.get("/api/scenarios").json()["scenarios"] == []
+    assert isinstance(client.get("/api/scenarios").json()["scenarios"], list)
 
 
 def test_simulate_returns_the_fire_in_ignition_order():
