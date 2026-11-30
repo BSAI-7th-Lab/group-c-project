@@ -1,0 +1,289 @@
+{
+ "scenarios": [
+  {
+   "id": "i1_calm",
+   "ignition": [
+    40,
+    20
+   ],
+   "wind": "calm",
+   "wind_dir_deg": 45.0,
+   "wind_speed_kmh": 5.0,
+   "n_units": 4,
+   "mean_burned_cells": {
+    "pso": 486.5,
+    "gwo": 491.5,
+    "greedy": 544.5,
+    "random": 543.5,
+    "none": 550.0
+   },
+   "file": "scenario_i1_calm.json"
+  },
+  {
+   "id": "i1_moderate",
+   "ignition": [
+    40,
+    20
+   ],
+   "wind": "moderate",
+   "wind_dir_deg": 45.0,
+   "wind_speed_kmh": 15.0,
+   "n_units": 4,
+   "mean_burned_cells": {
+    "pso": 473.0,
+    "gwo": 466.0,
+    "greedy": 526.0,
+    "random": 524.5,
+    "none": 531.0
+   },
+   "file": "scenario_i1_moderate.json"
+  },
+  {
+   "id": "i1_strong",
+   "ignition": [
+    40,
+    20
+   ],
+   "wind": "strong",
+   "wind_dir_deg": 45.0,
+   "wind_speed_kmh": 30.0,
+   "n_units": 4,
+   "mean_burned_cells": {
+    "pso": 495.5,
+    "gwo": 505.5,
+    "greedy": 569.5,
+    "random": 563.0,
+    "none": 576.0
+   },
+   "file": "scenario_i1_strong.json"
+  },
+  {
+   "id": "i2_calm",
+   "ignition": [
+    22,
+    100
+   ],
+   "wind": "calm",
+   "wind_dir_deg": 45.0,
+   "wind_speed_kmh": 5.0,
+   "n_units": 4,
+   "mean_burned_cells": {
+    "pso": 596.5,
+    "gwo": 621.5,
+    "greedy": 819.5,
+    "random": 819.5,
+    "none": 819.5
+   },
+   "file": "scenario_i2_calm.json"
+  },
+  {
+   "id": "i2_moderate",
+   "ignition": [
+    22,
+    100
+   ],
+   "wind": "moderate",
+   "wind_dir_deg": 45.0,
+   "wind_speed_kmh": 15.0,
+   "n_units": 4,
+   "mean_burned_cells": {
+    "pso": 485.0,
+    "gwo": 509.5,
+    "greedy": 715.0,
+    "random": 715.0,
+    "none": 715.0
+   },
+   "file": "scenario_i2_moderate.json"
+  },
+  {
+   "id": "i2_strong",
+   "ignition": [
+    22,
+    100
+   ],
+   "wind": "strong",
+   "wind_dir_deg": 45.0,
+   "wind_speed_kmh": 30.0,
+   "n_units": 4,
+   "mean_burned_cells": {
+    "pso": 133.5,
+    "gwo": 227.0,
+    "greedy": 371.0,
+    "random": 371.0,
+    "none": 371.0
+   },
+   "file": "scenario_i2_strong.json"
+  },
+  {
+   "id": "i3_calm",
+   "ignition": [
+    33,
+    74
+   ],
+   "wind": "calm",
+   "wind_dir_deg": 45.0,
+   "wind_speed_kmh": 5.0,
+   "n_units": 4,
+   "mean_burned_cells": {
+    "pso": 7.0,
+    "gwo": 363.5,
+    "greedy": 1000.0,
+    "random": 1164.0,
+    "none": 1170.0
+   },
+   "file": "scenario_i3_calm.json"
+  },
+  {
+   "id": "i3_moderate",
+   "ignition": [
+    33,
+    74
+   ],
+   "wind": "moderate",
+   "wind_dir_deg": 45.0,
+   "wind_speed_kmh": 15.0,
+   "n_units": 4,
+   "mean_burned_cells": {
+    "pso": 138.5,
+    "gwo": 138.0,
+    "greedy": 486.0,
+    "random": 644.5,
+    "none": 647.5
+   },
+   "file": "scenario_i3_moderate.json"
+  },
+  {
+   "id": "i3_strong",
+   "ignition": [
+    33,
+    74
+   ],
+   "wind": "strong",
+   "wind_dir_deg": 45.0,
+   "wind_speed_kmh": 30.0,
+   "n_units": 4,
+   "mean_burned_cells": {
+    "pso": 5.5,
+    "gwo": 5.5,
+    "greedy": 8.5,
+    "random": 256.5,
+    "none": 256.5
+   },
+   "file": "scenario_i3_strong.json"
+  },
+  {
+   "id": "i4_calm",
+   "ignition": [
+    40,
+    38
+   ],
+   "wind": "calm",
+   "wind_dir_deg": 45.0,
+   "wind_speed_kmh": 5.0,
+   "n_units": 4,
+   "mean_burned_cells": {
+    "pso": 1016.0,
+    "gwo": 977.0,
+    "greedy": 1064.0,
+    "random": 1155.5,
+    "none": 1155.5
+   },
+   "file": "scenario_i4_calm.json"
+  },
+  {
+   "id": "i4_moderate",
+   "ignition": [
+    40,
+    38
+   ],
+   "wind": "moderate",
+   "wind_dir_deg": 45.0,
+   "wind_speed_kmh": 15.0,
+   "n_units": 4,
+   "mean_burned_cells": {
+    "pso": 749.5,
+    "gwo": 769.5,
+    "greedy": 890.5,
+    "random": 968.5,
+    "none": 968.5
+   },
+   "file": "scenario_i4_moderate.json"
+  },
+  {
+   "id": "i4_strong",
+   "ignition": [
+    40,
+    38
+   ],
+   "wind": "strong",
+   "wind_dir_deg": 45.0,
+   "wind_speed_kmh": 30.0,
+   "n_units": 4,
+   "mean_burned_cells": {
+    "pso": 492.0,
+    "gwo": 409.0,
+    "greedy": 518.5,
+    "random": 684.0,
+    "none": 688.5
+   },
+   "file": "scenario_i4_strong.json"
+  },
+  {
+   "id": "i5_calm",
+   "ignition": [
+    21,
+    21
+   ],
+   "wind": "calm",
+   "wind_dir_deg": 45.0,
+   "wind_speed_kmh": 5.0,
+   "n_units": 4,
+   "mean_burned_cells": {
+    "pso": 1216.5,
+    "gwo": 1276.5,
+    "greedy": 1325.5,
+    "random": 1310.5,
+    "none": 1325.5
+   },
+   "file": "scenario_i5_calm.json"
+  },
+  {
+   "id": "i5_moderate",
+   "ignition": [
+    21,
+    21
+   ],
+   "wind": "moderate",
+   "wind_dir_deg": 45.0,
+   "wind_speed_kmh": 15.0,
+   "n_units": 4,
+   "mean_burned_cells": {
+    "pso": 1104.0,
+    "gwo": 1112.0,
+    "greedy": 1244.5,
+    "random": 1224.5,
+    "none": 1244.5
+   },
+   "file": "scenario_i5_moderate.json"
+  },
+  {
+   "id": "i5_strong",
+   "ignition": [
+    21,
+    21
+   ],
+   "wind": "strong",
+   "wind_dir_deg": 45.0,
+   "wind_speed_kmh": 30.0,
+   "n_units": 4,
+   "mean_burned_cells": {
+    "pso": 138.5,
+    "gwo": 138.5,
+    "greedy": 198.0,
+    "random": 195.5,
+    "none": 201.0
+   },
+   "file": "scenario_i5_strong.json"
+  }
+ ]
+}
