@@ -158,7 +158,7 @@ group-c-project/
 └── README.md
 ```
 
-Folders still to come from the team: fire model (`backend/firemodel/`), risk module (`backend/risk/`), ACO routing (`backend/routing/`), FastAPI app (`backend/api/`), experiments (`backend/experiments/`) and docs (`docs/`).
+Also in `backend/`: the fire model and its calibration (`firemodel/`), the FastAPI app (`api/`), the shared grid loader (`park_grid.py`), the fire-model timing script (`experiments/`) and `requirements.txt`. Folders still to come from the team: risk module (`backend/risk/`), ACO routing (`backend/routing/`) and docs (`docs/`).
 
 > Large raw data (DEM, land cover, FIRMS downloads) is **not** stored in Git. Keep it on the shared drive; only small processed layers go in the repo.
 
@@ -174,11 +174,14 @@ cd group-c-project
 
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
-pip install numpy scipy pytest
+pip install -r backend/requirements.txt
 
 # run the tests
 cd backend
 python -m pytest -q
+
+# start the API (FastAPI) on http://localhost:8001/api, interactive docs at /docs
+uvicorn api.main:app --port 8001
 ```
 
 **Dashboard:** serve the `frontend` folder and open it in a browser:
@@ -374,7 +377,11 @@ gantt
 | GC-37 | Dashboard: units, crew routes, result charts, polish | Mustafa | ✅ Done |
 | GC-43 | Postman collection and API tests | Mustafa | ✅ Done |
 | GC-9 – GC-11 | Data, 100 m grid, travel time, risk layers | Khubaib | ⏳ Planned |
-| GC-12 – GC-14 | Repo/API skeleton, fire model | Zain | ⏳ Planned |
+| GC-12 | FastAPI skeleton, shared grid loader, requirements.txt | Zain | ✅ Done |
+| GC-13 | Cellular-automaton fire model (tested on synthetic grids) | Zain | ✅ Done |
+| GC-14 | Fire model on the real grid: loader, suppression, window, timing | Zain | 🟡 Code done, real grid waits for GC-10 |
+| GC-23, GC-24 | PSO calibration and validation code | Zain | 🟡 Code done, needs FIRMS fires (GC-9) |
+| GC-33 | API endpoints (grid, scenarios, simulate, optimize) | Zain | 🟡 Running on the demo grid |
 | GC-17, GC-18 | Style guide, road graph | Abdullah | ⏳ Planned |
 | GC-19, GC-20 | Proposal, literature review | Qasim | ⏳ Planned |
 
