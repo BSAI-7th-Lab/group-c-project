@@ -32,6 +32,6 @@ Grey text in square brackets is a placeholder or a question for a section owner.
 | 4 Implementation | GC-40 | 11 Dec | Draft done, with dashboard screenshots |
 | 5 Results and discussion | GC-41 | 13 Dec | Draft done on the synthetic park; risk-map and ACO results to add |
 | 6 Conclusion | GC-41 | 13 Dec | Draft done |
-| Abstract, proofread, slides | GC-42 | 14 Dec | – |
+| Abstract, proofread, slides | GC-42 | 14 Dec | Abstract written, proofread done; slides and demo script in `docs/presentation/` |
 
 Figures used in the report are in `figures/` (PNG, with the Mermaid source next to each one).
