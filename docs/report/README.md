@@ -29,7 +29,7 @@ Grey text in square brackets is a placeholder or a question for a section owner.
 | 1 Introduction | GC-19 | – | From the proposal |
 | 2 Literature review | GC-20 | 2 Dec | Draft done |
 | 3 Methodology | GC-29 | 5 Dec | Draft done; each owner checks their section (questions marked in grey) |
-| 4 Implementation | GC-40 | 11 Dec | Headings only |
+| 4 Implementation | GC-40 | 11 Dec | Draft done, with dashboard screenshots |
 | 5 Results and discussion | GC-41 | 13 Dec | Headings only |
 | 6 Conclusion | GC-41 | 13 Dec | Headings only |
 | Abstract, proofread, slides | GC-42 | 14 Dec | – |
