@@ -1,0 +1,19 @@
+flowchart TB
+    DATA["Free data sources<br/>SRTM / Copernicus DEM · ESA WorldCover · OpenStreetMap<br/>Open-Meteo wind · NASA FIRMS fires"]
+    GIS["GIS preprocessing<br/>QGIS: clip to park, resample to 100 m grid"]
+    GRID["Grid layers<br/>slope, aspect, fuel, roads, fire history, travel time"]
+    subgraph CORE["Swarm intelligence core"]
+        M1["1. Fire-risk prediction<br/>weights tuned by PSO"]
+        M2["2. Fire-spread model<br/>CA calibrated by PSO"]
+        M3["3. Response optimizer<br/>PSO vs GWO vs baselines"]
+        M4["4. Crew route planner<br/>ACO"]
+    end
+    EXP["Experiments<br/>15 scenarios x 10 runs, Wilcoxon tests"]
+    API["FastAPI backend"]
+    WEB["Web dashboard<br/>Leaflet map"]
+    DATA --> GIS --> GRID --> CORE
+    M1 --> M3
+    M2 <--> M3
+    M3 --> M4
+    CORE --> EXP
+    CORE <--> API <--> WEB

@@ -1,0 +1,16 @@
+flowchart TD
+    A(["Fire scenario:<br/>ignition, wind, K units"]) --> B["Initialise swarm:<br/>30 random plans"]
+    B --> C["Decode and repair:<br/>round to cells, move invalid<br/>cells to nearest valid one"]
+    C --> D["Build suppression schedule:<br/>3x3 block per unit from<br/>its arrival time"]
+    D --> E["Simulate the fire<br/>on the same S = 3 seeds"]
+    E --> F["Fitness F(x) = burned area<br/>+ travel time + penalty"]
+    F --> G["Update pbest and gbest"]
+    G --> H{"Stop?<br/>60 iterations or<br/>15 without improvement"}
+    H -- No --> I["Move particles:<br/>new velocity and position"]
+    I --> C
+    H -- Yes --> J[["Best plan: unit positions"]]
+    J --> K{"Wind changes<br/>during the fire?"}
+    K -- Yes --> L["Re-plan units not yet<br/>arrived (warm-start PSO)"]
+    L --> C
+    K -- No --> M["ACO plans crew routes"]
+    M --> N(["Output: unit positions<br/>and crew routes"])

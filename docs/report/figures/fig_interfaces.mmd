@@ -1,0 +1,9 @@
+flowchart TB
+    GIS["Data / GIS<br/>(Khubaib)"] -- "burnable, travel_time,<br/>factor layers (.npy)" --> OPT["Response optimizer<br/>(Mustafa)"]
+    OPT -- "suppress_from grid" --> FM["Fire model<br/>(Zain)"]
+    FM -- "burned mask" --> OPT
+    OPT -- "unit cells" --> ACO["ACO routing<br/>(Abdullah)"]
+    OPT -- "run() result rows" --> EXP["Experiments<br/>(Abdullah)"]
+    OPT -- "plan + convergence" --> API["FastAPI<br/>(Zain)"]
+    ACO -- "routes as GeoJSON" --> API
+    API --> WEB["Dashboard<br/>(Mustafa)"]

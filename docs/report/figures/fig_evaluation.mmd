@@ -1,0 +1,6 @@
+flowchart TB
+    S["5 high-risk<br/>ignition points"] --> X["x 3 wind conditions<br/>calm, moderate, strong"]
+    X --> SC["15 scenarios"]
+    SC --> R["5 methods x 10 runs<br/>PSO, GWO, greedy,<br/>random, no response"]
+    R --> M["Burned area, % reduction,<br/>convergence, run time"]
+    M --> W["Wilcoxon<br/>signed-rank tests"]
