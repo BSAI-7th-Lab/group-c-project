@@ -27,7 +27,7 @@ Grey text in square brackets is a placeholder or a question for a section owner.
 |---|---|---|---|
 | Front matter, template | GC-19 | 29 Nov | Template done; title page needs the course code, enrolment numbers and logo |
 | 1 Introduction | GC-19 | – | From the proposal |
-| 2 Literature review | GC-20 | 2 Dec | Headings only |
+| 2 Literature review | GC-20 | 2 Dec | Draft done |
 | 3 Methodology | GC-29 | 5 Dec | Headings only |
 | 4 Implementation | GC-40 | 11 Dec | Headings only |
 | 5 Results and discussion | GC-41 | 13 Dec | Headings only |
