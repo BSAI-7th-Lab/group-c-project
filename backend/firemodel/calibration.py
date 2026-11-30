@@ -61,11 +61,18 @@ def ensemble_dice(params: dict, scenario: dict, observed: np.ndarray, seeds) -> 
 
 def calibrate(scenario: dict, observed: np.ndarray, seeds=(1, 2, 3, 4, 5), n_particles: int = 15,
               iterations: int = 20, seed: int = 0) -> dict:
-    """Find (p_h, a, c1, c2) whose simulated fire best overlaps the observed one."""
+    """Find (p_h, a, c1, c2) whose simulated fire best overlaps the observed one.
+
+    One particle starts at the published values, so the result is never worse
+    than them (the same seeds give the same score).
+    """
     def error(x: np.ndarray) -> float:
         return 1.0 - ensemble_dice(dict(zip(NAMES, x)), scenario, observed, seeds)
 
-    result = pso(error, LOWER, UPPER, n_particles=n_particles, iterations=iterations, seed=seed)
+    rng = np.random.default_rng(seed)
+    start = LOWER + rng.random((n_particles, len(NAMES))) * (UPPER - LOWER)
+    start[0] = [PUBLISHED[name] for name in NAMES]
+    result = pso(error, LOWER, UPPER, iterations=iterations, seed=seed, init_positions=start)
     best = {name: float(v) for name, v in zip(NAMES, result.best_x)}
     return {
         "params": best,
