@@ -125,3 +125,19 @@ export function formatMinutes(min) {
   const h = Math.floor(min / 60), m = Math.round(min % 60);
   return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
 }
+
+// Text for the scenario picker, e.g. "i1_calm · 5 km/h toward 45° · 4 units".
+export function scenarioLabel(s) {
+  return `${s.id} · ${s.wind_speed_kmh} km/h toward ${s.wind_dir_deg}° · ${s.n_units} units`;
+}
+
+// The pre-computed scenario that exactly matches the current settings, or null.
+// The API answers such a request from its file at once (no waiting in the live demo).
+export function matchScenario(scenarios, ignition, windDir, windSpeed, units) {
+  if (!ignition) return null;
+  return scenarios.find((s) =>
+    s.ignition[0] === ignition[0] && s.ignition[1] === ignition[1]
+    && angleGap(s.wind_dir_deg, windDir) < 0.05
+    && Math.abs(s.wind_speed_kmh - windSpeed) < 0.05
+    && s.n_units === units) || null;
+}

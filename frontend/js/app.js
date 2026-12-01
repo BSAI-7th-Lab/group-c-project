@@ -6,7 +6,8 @@ import { API_BASE, DEMO_PATH, FRAME_MS, METHOD_LABELS, UNIT_COLOURS } from "./co
 import { barChart, lineChart } from "./charts.js";
 import { connect } from "./data.js";
 import {
-  CELL_NONE, FIRE_RGBA, GridGeo, countState, fireState, formatMinutes, nearestScenario, paint, riskColour,
+  CELL_NONE, FIRE_RGBA, GridGeo, countState, fireState, formatMinutes, matchScenario, nearestScenario, paint,
+  riskColour, scenarioLabel,
 } from "./grid.js";
 import { createMap, loadBoundary } from "./map.js";
 
@@ -135,7 +136,6 @@ function drawStations() {
 
 function drawCandidates() {
   layers.candidates.clearLayers();
-  if (state.source.mode !== "demo") return;
   const seen = new Set();
   for (const s of state.scenarios) {
     const key = s.ignition.join(",");
@@ -182,7 +182,44 @@ function pickDemoScenario(cell) {
   $("units").value = String(meta.n_units);
   updateCompass();
   drawIgnition();
+  $("scenario").value = meta.id;
   if (changed) resetRuns();
+}
+
+// ---------------------------------------------------------------- pre-computed scenarios
+
+function fillScenarioPicker() {
+  const select = $("scenario");
+  for (const s of state.scenarios) {
+    const opt = document.createElement("option");
+    opt.value = s.id;
+    opt.textContent = scenarioLabel(s);
+    select.appendChild(opt);
+  }
+  select.disabled = state.scenarios.length === 0;
+}
+
+// Show which pre-computed scenario (if any) the current settings match.
+function syncScenarioPicker() {
+  const { windDir, windSpeed, units } = controls();
+  const hit = matchScenario(state.scenarios, state.ignition, windDir, windSpeed, units);
+  $("scenario").value = hit ? hit.id : "";
+}
+
+function onScenarioPicked() {
+  const meta = state.scenarios.find((s) => s.id === $("scenario").value);
+  if (!meta) return;
+  $("wind-dir").value = meta.wind_dir_deg;
+  $("wind-speed").value = meta.wind_speed_kmh;
+  $("units").value = String(meta.n_units);
+  updateCompass();
+  state.ignition = meta.ignition;
+  state.scenario = meta;
+  drawIgnition();
+  resetRuns();
+  map.panTo(state.geo.cellCentre(...meta.ignition));
+  setStatus(`Scenario ${meta.id} loaded. Simulate the fire or plan a response; the results come from the pre-computed file at once.`);
+  updateButtons();
 }
 
 function onMapClick(e) {
@@ -199,7 +236,9 @@ function onMapClick(e) {
     state.ignition = cell;
     drawIgnition();
     resetRuns();
-    setStatus("Ignition point set. Simulate the fire or plan a response.");
+    syncScenarioPicker();
+    setStatus("Ignition point set. Simulate the fire or plan a response."
+      + ($("scenario").value ? " This matches a pre-computed scenario, so results come at once." : ""));
   }
   updateButtons();
 }
@@ -215,6 +254,7 @@ function onWindOrUnitsChange() {
     }
   } else if (state.ignition) {
     resetRuns();
+    syncScenarioPicker();
     setStatus("Scenario changed. Simulate the fire or plan a response again.");
   }
 }
@@ -224,8 +264,11 @@ function onWindOrUnitsChange() {
 async function getRun(method) {
   if (state.runs[method]) return state.runs[method];
   const { windDir, windSpeed, units } = controls();
-  if (state.source.mode === "demo") {
-    const data = await state.source.scenario(state.scenario);
+  const precomputed = state.source.mode === "api"
+    ? matchScenario(state.scenarios, state.ignition, windDir, windSpeed, units) : null;
+  if (state.source.mode === "demo" || precomputed) {
+    // the whole scenario file at once, so the chart can compare all five methods
+    const data = await state.source.scenario(state.source.mode === "demo" ? state.scenario : precomputed);
     Object.assign(state.runs, data.runs);
   } else {
     const req = { ignition: state.ignition, wind_dir_deg: windDir, wind_speed_kmh: windSpeed };
@@ -401,7 +444,8 @@ async function start() {
   updateCompass();
 
   const params = new URLSearchParams(location.search);
-  const { source, warning } = await connect(params.get("api") || API_BASE, DEMO_PATH);
+  const apiBase = params.has("demo") ? null : params.get("api") || API_BASE;
+  const { source, warning } = await connect(apiBase, DEMO_PATH, { quiet: !params.get("api") });
   state.source = source;
   $("source-badge").textContent = source.mode === "demo" ? "Demo data (synthetic)" : "Live API";
   $("source-badge").dataset.mode = source.mode;
@@ -417,6 +461,7 @@ async function start() {
   drawRisk();
   drawStations();
   drawCandidates();
+  fillScenarioPicker();
   const boundary = await loadBoundary(map);
   map.fitBounds(boundary ? boundary.getBounds() : state.grid.bounds, { padding: [10, 10] });
 
@@ -426,7 +471,8 @@ async function start() {
     $("units").title = $("wind-speed").title = "Fixed in the demo data; free with the live API";
   }
   map.on("click", onMapClick);
-  setStatus(warning || "Click the map to set an ignition point." + (source.mode === "demo" ? " Dashed circles mark the demo scenarios." : ""),
+  const hint = state.scenarios.length ? " Dashed circles mark the pre-computed scenarios." : "";
+  setStatus(warning || "Click the map to set an ignition point, or choose a pre-computed scenario." + hint,
     warning ? "warn" : "info");
   renderResults();
 }
@@ -444,6 +490,7 @@ $("wind-dir").addEventListener("change", onWindOrUnitsChange);
 $("wind-speed").addEventListener("input", updateCompass);
 $("wind-speed").addEventListener("change", onWindOrUnitsChange);
 $("units").addEventListener("change", onWindOrUnitsChange);
+$("scenario").addEventListener("change", onScenarioPicked);
 $("simulate").addEventListener("click", () => runAndShow("none"));
 $("plan").addEventListener("click", () => runAndShow(controls().method));
 $("method").addEventListener("change", () => { if (state.shown && state.shown.method !== "none") runAndShow(controls().method); });

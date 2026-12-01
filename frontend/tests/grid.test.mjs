@@ -5,7 +5,7 @@ import test from "node:test";
 import { barChart, lineChart } from "../js/charts.js";
 import {
   CELL_BURNED, CELL_BURNING, CELL_NONE, GridGeo, angleGap, countState, fireState, formatMinutes,
-  nearestScenario, paint, riskColour,
+  matchScenario, nearestScenario, paint, riskColour, scenarioLabel,
 } from "../js/grid.js";
 
 const geo = new GridGeo({ rows: 10, cols: 20, bounds: [[33.0, 73.0], [34.0, 75.0]] });
@@ -93,4 +93,17 @@ test("charts render SVG and escape labels", () => {
   const line = lineChart([{ name: "PSO", values: [10, 8, 7], cls: "line-pso" }], { title: "Conv" });
   assert.match(line, /<polyline class="line line-pso"/);
   assert.equal(lineChart([{ name: "x", values: [] }]), "");
+});
+
+test("scenario picker label and exact match", () => {
+  const sc = [
+    { id: "i1_calm", ignition: [40, 20], wind_dir_deg: 45, wind_speed_kmh: 5, n_units: 4 },
+    { id: "i1_strong", ignition: [40, 20], wind_dir_deg: 45, wind_speed_kmh: 30, n_units: 4 },
+  ];
+  assert.equal(scenarioLabel(sc[0]), "i1_calm · 5 km/h toward 45° · 4 units");
+  assert.equal(matchScenario(sc, [40, 20], 45, 30, 4).id, "i1_strong");
+  assert.equal(matchScenario(sc, [40, 20], 405, 5, 4).id, "i1_calm");   // 405° is 45°
+  assert.equal(matchScenario(sc, [40, 20], 45, 20, 4), null);           // speed differs
+  assert.equal(matchScenario(sc, [40, 20], 45, 5, 3), null);            // units differ
+  assert.equal(matchScenario(sc, null, 45, 5, 4), null);
 });

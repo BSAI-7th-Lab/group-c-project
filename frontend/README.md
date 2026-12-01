@@ -11,7 +11,7 @@ Opening `index.html` straight from the file system does not work, because browse
 ## What it does
 
 1. **Risk layer:** the fire-risk map is drawn over the topographic map. You can switch it off and change its opacity.
-2. **Ignition and wind:** click the map to set where the fire starts. Set the wind direction (the direction it blows toward) and speed. The compass at the top right shows them.
+2. **Ignition and wind:** choose a pre-computed scenario, or click the map to set where the fire starts. Set the wind direction (the direction it blows toward) and speed. The compass at the top right shows them.
 3. **Simulate fire:** shows how the fire spreads with no response, as an animation you can play, pause and scrub.
 4. **Plan response:** runs PSO, GWO, greedy or random placement. The map then shows:
    - each unit with its 3 x 3 suppressed block
@@ -22,14 +22,21 @@ Opening `index.html` straight from the file system does not work, because browse
 
 ## Data sources
 
+The dashboard first tries the FastAPI backend at `http://localhost:8001/api` (`API_BASE` in `js/config.js`). If that server isn't running, it quietly switches to the demo data. The top bar always shows which source is in use.
+
+```bash
+cd backend && uvicorn api.main:app --port 8001     # terminal 1: the API (GC-33)
+cd frontend && python -m http.server 8000           # terminal 2: open http://localhost:8000
+```
+
 | Mode | When | What works |
 |---|---|---|
-| Demo data | default; or the API is not reachable | 16 pre-computed scenarios (5 ignition points × 4 wind directions, minus fires that die out by themselves). A click snaps to the nearest scenario point (dashed circles). |
-| Live API | `API_BASE` in `js/config.js`, or `?api=<url>` in the page URL | Any ignition cell, any wind, 3–5 units, every method |
+| Live API | The FastAPI server answers (default), or `?api=<url>` points at another server | Any ignition cell, any wind, 3–5 units, every method. The **Pre-computed scenario** menu lists Zain's 15 scenarios (GC-34); choosing one loads all five methods from file at once, which makes it the safe path for the live demo. |
+| Demo data | The API is not running, or `?demo` is in the URL | 16 pre-computed scenarios on a synthetic grid. A click snaps to the nearest scenario point (dashed circles). |
 
 The demo data is a **synthetic** grid with a stand-in fire model. It is labelled "Demo data (synthetic)" in the top bar. The unit plans in it come from the project's real optimizer code. To rebuild it, run `python -m demo.build_demo` in `backend/`.
 
-To try live mode before the FastAPI app (GC-33) is ready, run `python -m demo.mock_api` in `backend/`, then open `http://localhost:8000/?api=http://localhost:8001/api`.
+`python -m demo.mock_api` in `backend/` starts a small mock with the same endpoints as the FastAPI app, for testing without it.
 
 The endpoints and JSON shapes are listed in the main README under *Interfaces between modules* and documented in `backend/optimizer/export.py`.
 

@@ -31,8 +31,10 @@
 
       <section class="group">
         <h2>Scenario</h2>
+        <label for="scenario">Pre-computed scenario <span class="hint-inline">(instant)</span></label>
+        <select id="scenario"><option value="">Click the map, or choose one…</option></select>
         <label for="wind-dir">Wind blows toward <output id="wind-dir-out">90</output>°</label>
-        <input id="wind-dir" type="range" min="0" max="350" step="10" value="90">
+        <input id="wind-dir" type="range" min="0" max="355" step="5" value="90">
         <label for="wind-speed">Wind speed <output id="wind-speed-out">20</output> km/h</label>
         <input id="wind-speed" type="range" min="0" max="50" value="20">
         <div class="two">

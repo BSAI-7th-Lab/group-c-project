@@ -1,11 +1,12 @@
 // Where the dashboard gets its data.
 //
-// API_BASE: the FastAPI backend (GC-33), e.g. "http://localhost:8001/api".
-// Leave it null to use the demo data in data/demo/ (built by
-// `python -m demo.build_demo` in backend/). Adding ?api=<url> to the page URL
-// overrides it without editing this file.
+// API_BASE: the FastAPI backend (GC-33), started with
+//   cd backend && uvicorn api.main:app --port 8001
+// The dashboard tries it first. If it is not running, the dashboard quietly uses
+// the demo data in data/demo/ (built by `python -m demo.build_demo` in backend/).
+// In the page URL, ?api=<url> points at another server and ?demo forces the demo data.
 
-export const API_BASE = null;
+export const API_BASE = "http://localhost:8001/api";
 export const DEMO_PATH = "data/demo";
 export const BOUNDARY_URL = "data/park_boundary.geojson";
 

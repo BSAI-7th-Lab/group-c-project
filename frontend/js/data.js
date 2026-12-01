@@ -50,6 +50,11 @@ export class ApiSource {
     }
   }
 
+  // All five runs of a pre-computed scenario (GC-34), from GET /scenarios/<id>.
+  scenario(meta) {
+    return getJSON(`${this.base}/scenarios/${encodeURIComponent(meta.id)}`);
+  }
+
   post(path, body) {
     return getJSON(`${this.base}${path}`, {
       method: "POST",
@@ -68,14 +73,17 @@ export class ApiSource {
 }
 
 // API if it answers, otherwise the demo data. Returns {source, warning}.
-export async function connect(apiBase, demoPath) {
+// quiet: the API was only the default (not asked for in the URL), so falling back
+// to the demo data is normal and needs no warning.
+export async function connect(apiBase, demoPath, { quiet = false } = {}) {
   if (apiBase) {
     const api = new ApiSource(apiBase);
     try {
       await api.grid();
       return { source: api, warning: null };
     } catch (err) {
-      return { source: new DemoSource(demoPath), warning: `API not reachable (${err.message}); showing demo data.` };
+      const warning = quiet ? null : `API not reachable (${err.message}); showing demo data.`;
+      return { source: new DemoSource(demoPath), warning };
     }
   }
   return { source: new DemoSource(demoPath), warning: null };
