@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 import time
 
@@ -51,8 +52,21 @@ MIN_BURNED = 40          # skip scenarios where the fire dies out by itself
 DEFAULT_OUT = Path(__file__).resolve().parents[2] / "frontend" / "data" / "demo"
 
 
+def json_safe(value):
+    """Replace inf / NaN (anywhere in nested data) with None: browsers reject Infinity in JSON."""
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {k: json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_safe(v) for v in value]
+    if isinstance(value, np.generic):
+        return json_safe(value.item())
+    return value
+
+
 def write_json(path: Path, data) -> None:
-    path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+    path.write_text(json.dumps(json_safe(data), separators=(",", ":"), allow_nan=False), encoding="utf-8")
 
 
 def load_router(spec: str | None, grid_dir: Path | None):

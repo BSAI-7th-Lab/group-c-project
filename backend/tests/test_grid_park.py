@@ -9,7 +9,7 @@ import pytest
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 
-from demo.build_demo import build, demo_scenarios
+from demo.build_demo import build, demo_scenarios, json_safe, write_json
 from demo.grid_park import ca_scenario, load_grid_park
 
 ROWS, COLS = 30, 40
@@ -133,3 +133,10 @@ def test_build_on_a_grid_folder_with_an_external_router(tmp_path, grid_dir, monk
     assert len(pso["routes"]) == 4 and pso["routes"][0]["method"] == "aco" and pso["routes"][0]["coords"]
     assert all(fire for _, _, fire in calls)                 # every route was planned around its run's fire
     assert data["runs"]["none"]["routes"] == []
+
+
+def test_written_json_is_strict(tmp_path):
+    data = {"a": float("inf"), "b": [1.0, float("nan"), np.float32(2.5)], "c": {"d": -float("inf")}, "e": "x"}
+    assert json_safe(data) == {"a": None, "b": [1.0, None, 2.5], "c": {"d": None}, "e": "x"}
+    write_json(tmp_path / "x.json", data)
+    assert "Infinity" not in (tmp_path / "x.json").read_text() and "NaN" not in (tmp_path / "x.json").read_text()
