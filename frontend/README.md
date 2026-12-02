@@ -15,10 +15,10 @@ Opening `index.html` straight from the file system does not work, because browse
 3. **Simulate fire:** shows how the fire spreads with no response, as an animation you can play, pause and scrub.
 4. **Plan response:** runs PSO, GWO, greedy or random placement. The map then shows:
    - each unit with its 3 x 3 suppressed block
-   - the crew route from its station
+   - the crew route from its station: with the real park data these are Abdullah's ACO routes along the OSM roads and trails (solid lines), planned to keep clear of that run's fire; on the synthetic grid they are grid shortest paths (dashed)
    - the unit's arrival time
    - the fire spreading with the units in place
-5. **Results:** a table of the plan's units, a burned-area chart for every method (with the % change against no response), and PSO vs GWO convergence.
+5. **Results:** a table of the plan's units (station, arrival time and, for ACO routes, the route time and its gap to the shortest road route), a burned-area chart for every method (with the % change against no response), and PSO vs GWO convergence.
 
 ## Data sources
 
@@ -32,9 +32,24 @@ cd frontend && python -m http.server 8000           # terminal 2: open http://lo
 | Mode | When | What works |
 |---|---|---|
 | Live API | The FastAPI server answers (default), or `?api=<url>` points at another server | Any ignition cell, any wind, 3–5 units, every method. The **Pre-computed scenario** menu lists Zain's 15 scenarios (GC-34); choosing one loads all five methods from file at once, which makes it the safe path for the live demo. |
-| Demo data | The API is not running, or `?demo` is in the URL | 16 pre-computed scenarios on a synthetic grid. A click snaps to the nearest scenario point (dashed circles). |
+| Real park, pre-computed (GC-44) | The API is not running and `data/park/` exists | The 15 + 5 real scenarios (GC-31) on the real 100 m grid, with the cellular-automaton fire model and ACO crew routes. A click snaps to the nearest scenario point. Badge: "Pre-computed · real park grid". |
+| Demo data | No API and no `data/park/`, or `?demo&data=demo` in the URL | 16 pre-computed scenarios on a synthetic grid. A click snaps to the nearest scenario point (dashed circles). |
 
 The demo data is a **synthetic** grid with a stand-in fire model. It is labelled "Demo data (synthetic)" in the top bar. The unit plans in it come from the project's real optimizer code. To rebuild it, run `python -m demo.build_demo` in `backend/`.
+
+### Building the real park data (GC-44, GC-46)
+
+Needs Khubaib's GIS outputs in `backend/data/` (`grid/`, `stations.json`, `osm_overpass.json`,
+`scenarios_real.json`), Zain's fire model (`firemodel/ca.py`) and Abdullah's router (`routing/`):
+
+```bash
+cd backend
+python -m demo.build_demo --grid data/grid --scenarios data/scenarios_real.json \
+    --fire ca --router routing.router:demo_router --out ../frontend/data/park      # about 40 minutes
+```
+
+Copy Khubaib's park outline to `frontend/data/park_boundary.geojson` so the map draws it.
+The dashboard then opens on the real park by itself; `?demo&data=demo` still shows the synthetic grid.
 
 `python -m demo.mock_api` in `backend/` starts a small mock with the same endpoints as the FastAPI app, for testing without it.
 
@@ -53,5 +68,7 @@ The endpoints and JSON shapes are listed in the main README under *Interfaces be
 | `js/data.js` | Demo and API data sources with the same interface |
 | `js/charts.js` | Small SVG bar and line charts |
 | `tests/grid.test.mjs` | Unit tests: `node --test "frontend/tests/*.test.mjs"` |
-| `data/demo/` | Generated demo data (`grid.json`, `scenarios.json`, `scenario_*.json`) |
-| `data/park_boundary.geojson` | Park outline from the GIS step (GC-10), not yet added; the map works without it |
+| `data/demo/` | Generated demo data on the synthetic grid (`grid.json`, `scenarios.json`, `scenario_*.json`) |
+| `data/park/` | The same files on the real park grid (GC-44), built as above; used first when present |
+| `data/park_boundary.geojson` | Park outline from the GIS step (OSM relation 5755518); the map works without it |
+| `DEMO_CHECKLIST.md` | Steps for the final demo and the rehearsal (GC-46) |
