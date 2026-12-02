@@ -345,6 +345,7 @@ function showRun(method, run) {
       .bindPopup(`<b>Unit ${k + 1}</b><br>${route ? `From ${esc(route.stationName || route.station)}<br>` : ""}`
         + `${arrival !== null ? `Arrives after ${formatMinutes(arrival)}` : ""}`
         + `${route && route.method === "aco" ? `<br>Crew route: ${esc(routeSummary(route))}` : ""}`
+        + `${route && route.fire_detour ? "<br>The route detours around the fire" : ""}`
         + `${route && route.fire_aware && route.min_fire_distance_m != null
           ? `<br>Closest to the fire on the way: ${route.min_fire_distance_m} m` : ""}`)
       .addTo(layers.units);
