@@ -1,13 +1,15 @@
 // Margalla Wildfire Planner dashboard.
 //   GC-36  risk layer, click-to-ignite, wind controls, fire animation
 //   GC-37  unit positions, crew routes, result charts, polish
+//   GC-44  real park grid, boundary and learned risk layer (data/park/)
+//   GC-46  ACO crew routes along the roads and trails
 
-import { API_BASE, DEMO_PATH, FRAME_MS, METHOD_LABELS, UNIT_COLOURS } from "./config.js";
+import { API_BASE, DEMO_PATH, FRAME_MS, METHOD_LABELS, PARK_PATH, UNIT_COLOURS } from "./config.js";
 import { barChart, lineChart } from "./charts.js";
 import { connect } from "./data.js";
 import {
   CELL_NONE, FIRE_RGBA, GridGeo, countState, fireState, formatMinutes, matchScenario, nearestScenario, paint,
-  riskColour, scenarioLabel,
+  riskColour, routeLatLngs, routeSummary, scenarioLabel,
 } from "./grid.js";
 import { createMap, loadBoundary } from "./map.js";
 
@@ -99,6 +101,7 @@ const LegendControl = L.Control.extend({
       <div class="legend-row"><span class="sw sw-burning"></span>burning</div>
       <div class="legend-row"><span class="sw sw-burned"></span>burned</div>
       <div class="legend-row"><span class="sw sw-block"></span>unit's suppressed area</div>
+      <div class="legend-row"><span class="sw sw-route"></span>crew route</div>
       <div class="legend-row"><span class="sw sw-station"></span>fire station</div>`;
     return div;
   },
@@ -318,11 +321,13 @@ function showRun(method, run) {
 
   (run.routes || []).forEach((route, k) => {
     const colour = UNIT_COLOURS[k % UNIT_COLOURS.length];
-    const latlngs = route.path.map(([r, c]) => state.geo.cellCentre(r, c));
-    L.polyline(latlngs, { color: colour, weight: 3, opacity: 0.85, dashArray: "6 5", interactive: false })
-      .addTo(layers.routes);
+    const onRoads = Array.isArray(route.coords) && route.coords.length > 1;
+    // ACO routes follow the real roads and trails (solid); grid shortest paths are dashed
+    L.polyline(routeLatLngs(route, state.geo), {
+      color: colour, weight: onRoads ? 4 : 3, opacity: 0.9, dashArray: onRoads ? null : "6 5", interactive: false,
+    }).addTo(layers.routes);
     const st = stations[route.station];
-    if (st) route.stationName = st.name;
+    route.stationName = route.station_name || (st && st.name) || route.station;
   });
 
   (run.cells || []).forEach(([r, c], k) => {
@@ -338,7 +343,10 @@ function showRun(method, run) {
     const arrival = run.arrival_minutes ? run.arrival_minutes[k] : null;
     L.marker(state.geo.cellCentre(r, c), { icon, keyboard: false })
       .bindPopup(`<b>Unit ${k + 1}</b><br>${route ? `From ${esc(route.stationName || route.station)}<br>` : ""}`
-        + `${arrival !== null ? `Arrives after ${formatMinutes(arrival)}` : ""}`)
+        + `${arrival !== null ? `Arrives after ${formatMinutes(arrival)}` : ""}`
+        + `${route && route.method === "aco" ? `<br>Crew route: ${esc(routeSummary(route))}` : ""}`
+        + `${route && route.fire_aware && route.min_fire_distance_m != null
+          ? `<br>Closest to the fire on the way: ${route.min_fire_distance_m} m` : ""}`)
       .addTo(layers.units);
   });
 
@@ -421,16 +429,20 @@ function renderResults() {
   let unitsTable = "";
   if (state.shown && state.shown.run.cells && state.shown.run.cells.length) {
     const run = state.shown.run;
+    const hasAco = (run.routes || []).some((r) => r.method === "aco");
     const rows = run.cells.map((_, k) => {
       const route = (run.routes || [])[k];
       const colour = UNIT_COLOURS[k % UNIT_COLOURS.length];
       return `<tr><td><span class="dot" style="background:${colour}"></span>${k + 1}</td>
         <td>${esc(route ? route.stationName || route.station : "–")}</td>
-        <td>${run.arrival_minutes ? formatMinutes(run.arrival_minutes[k]) : "–"}</td></tr>`;
+        <td>${run.arrival_minutes ? formatMinutes(run.arrival_minutes[k]) : "–"}</td>
+        ${hasAco ? `<td>${esc(routeSummary(route))}</td>` : ""}</tr>`;
     }).join("");
     unitsTable = `<table class="units"><caption>${esc(METHOD_LABELS[state.shown.method])} plan</caption>
-      <thead><tr><th>Unit</th><th>From</th><th>Arrives</th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="hint">${run.n_evals ? `${run.n_evals} fitness evaluations · ${run.runtime_s.toFixed(1)} s` : ""}</p>`;
+      <thead><tr><th>Unit</th><th>From</th><th>Arrives</th>${hasAco ? "<th>Crew route</th>" : ""}</tr></thead>
+      <tbody>${rows}</tbody></table>
+      <p class="hint">${run.n_evals ? `${run.n_evals} fitness evaluations · ${run.runtime_s.toFixed(1)} s` : ""}
+      ${hasAco ? "<br>Arrives: travel-time map the optimizer uses. Crew route: ACO along the roads and trails, steering clear of this run's fire, compared with the shortest road route (Dijkstra)." : ""}</p>`;
   }
   box.innerHTML = unitsTable + bars + conv;
 }
@@ -445,10 +457,10 @@ async function start() {
 
   const params = new URLSearchParams(location.search);
   const apiBase = params.has("demo") ? null : params.get("api") || API_BASE;
-  const { source, warning } = await connect(apiBase, DEMO_PATH, { quiet: !params.get("api") });
+  // ?data=demo forces the synthetic demo grid; otherwise the real park data (GC-44) when it has been built
+  const dataPaths = params.get("data") === "demo" ? [DEMO_PATH] : [PARK_PATH, DEMO_PATH];
+  const { source, warning } = await connect(apiBase, dataPaths, { quiet: !params.get("api") });
   state.source = source;
-  $("source-badge").textContent = source.mode === "demo" ? "Demo data (synthetic)" : "Live API";
-  $("source-badge").dataset.mode = source.mode;
 
   try {
     state.grid = await source.grid();
@@ -458,6 +470,13 @@ async function start() {
     return;
   }
   state.geo = new GridGeo(state.grid);
+  const realGrid = state.grid.demo === false;
+  $("source-badge").textContent = source.mode === "api" ? "Live API"
+    : realGrid ? "Pre-computed · real park grid" : "Demo data (synthetic)";
+  $("source-badge").dataset.mode = source.mode;
+  $("data-note").textContent = realGrid
+    ? "Real 100 m grid: Copernicus DEM, ESA WorldCover, OpenStreetMap roads and trails; risk learned with PSO from NASA FIRMS fires."
+    : source.mode === "demo" ? "Synthetic demo grid: the layers are made up until the real park data is built." : "";
   drawRisk();
   drawStations();
   drawCandidates();
