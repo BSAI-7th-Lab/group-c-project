@@ -1,0 +1,24 @@
+{
+ "cell_m": 100.0,
+ "bounds": [
+  33.6599,
+  72.9,
+  33.83,
+  73.20996
+ ],
+ "crs": "EPSG:4326",
+ "cell_deg": [
+  0.0009,
+  0.00108
+ ],
+ "shape": [
+  189,
+  287
+ ],
+ "row0": "north edge",
+ "sources": {
+  "elevation": "Copernicus GLO-30 DEM (ESA / AWS open data), mean of 30 m pixels",
+  "worldcover": "ESA WorldCover 2021 v200, 10 m, majority class",
+  "in_park": "OpenStreetMap relation 5755518 (ODbL)"
+ }
+}
