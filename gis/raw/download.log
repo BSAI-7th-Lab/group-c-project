@@ -1,0 +1,23 @@
+18:46:11 === Margalla data download started ===
+18:50:01 === Margalla data download started ===
+18:51:46 ok   cog_dem_E072: 2 tiles, 2.67 MB
+18:56:58 ok   cog_dem_E073: 2 tiles, 5.11 MB
+18:58:30 ok   cog_worldcover: 15 tiles, 1.32 MB
+19:05:00 ok   osm_overpass.json (8.30 MB)
+19:05:09 ok   wind_2012.json (0.23 MB)
+19:05:14 ok   wind_2013.json (0.23 MB)
+19:05:25 ok   wind_2014.json (0.23 MB)
+19:06:00 ok   wind_2015.json (0.23 MB)
+19:06:03 ok   wind_2016.json (0.23 MB)
+19:06:45 ok   wind_2017.json (0.24 MB)
+19:06:57 ok   wind_2018.json (0.24 MB)
+19:07:22 ok   wind_2019.json (0.24 MB)
+19:07:35 ok   wind_2020.json (0.24 MB)
+19:08:10 ok   wind_2021.json (0.24 MB)
+19:08:44 ok   wind_2022.json (0.24 MB)
+19:11:16 ok   wind_2023.json (0.24 MB)
+19:11:51 ok   wind_2024.json (0.24 MB)
+19:11:59 ok   wind_2025.json (0.24 MB)
+19:11:59 FIRMS_MAP_KEY not set: build_grid.py uses the FIRMS extract raw/firms_margalla.csv
+19:11:59 OSM: 10806 elements, 10513 ways
+19:11:59 === finished: ALL OK ===
