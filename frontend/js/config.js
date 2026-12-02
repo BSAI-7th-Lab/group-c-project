@@ -3,11 +3,14 @@
 // API_BASE: the FastAPI backend (GC-33), started with
 //   cd backend && uvicorn api.main:app --port 8001
 // The dashboard tries it first. If it is not running, the dashboard quietly uses
-// the demo data in data/demo/ (built by `python -m demo.build_demo` in backend/).
-// In the page URL, ?api=<url> points at another server and ?demo forces the demo data.
+// pre-computed data: the real park in data/park/ if it has been built (GC-44), else the
+// synthetic demo in data/demo/ (both built by `python -m demo.build_demo` in backend/).
+// In the page URL, ?api=<url> points at another server, ?demo skips the API and
+// ?demo&data=demo forces the synthetic grid.
 
 export const API_BASE = "http://localhost:8001/api";
-export const DEMO_PATH = "data/demo";
+export const DEMO_PATH = "data/demo";       // synthetic grid (always there)
+export const PARK_PATH = "data/park";       // real park grid (GC-44), used first when it has been built
 export const BOUNDARY_URL = "data/park_boundary.geojson";
 
 export const MAP_CENTRE = [33.755, 73.06];   // approximate centre of the national park
