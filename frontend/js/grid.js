@@ -1,0 +1,127 @@
+// Grid geometry and raster colouring. No Leaflet or DOM here, so it is unit-tested with Node.
+//
+// Same convention as the backend: row 0 is the northern edge, rows increase
+// southward, columns increase eastward. Flat index = row * cols + col.
+
+export class GridGeo {
+  constructor({ rows, cols, bounds }) {
+    const [[south, west], [north, east]] = bounds;
+    Object.assign(this, { rows, cols, south, west, north, east });
+    this.dLat = (north - south) / rows;
+    this.dLng = (east - west) / cols;
+  }
+
+  index(row, col) {
+    return row * this.cols + col;
+  }
+
+  rowCol(index) {
+    return [Math.floor(index / this.cols), index % this.cols];
+  }
+
+  cellCentre(row, col) {
+    return [this.north - (row + 0.5) * this.dLat, this.west + (col + 0.5) * this.dLng];
+  }
+
+  cellBounds(row, col) {
+    return [
+      [this.north - (row + 1) * this.dLat, this.west + col * this.dLng],
+      [this.north - row * this.dLat, this.west + (col + 1) * this.dLng],
+    ];
+  }
+
+  // The cell under a map position, or null outside the grid.
+  cellAt(lat, lng) {
+    const row = Math.floor((this.north - lat) / this.dLat);
+    const col = Math.floor((lng - this.west) / this.dLng);
+    if (row < 0 || row >= this.rows || col < 0 || col >= this.cols) return null;
+    return [row, col];
+  }
+
+  // Bounds of the block of cells a unit suppresses (radius 1 = 3 x 3), clipped to the grid.
+  blockBounds(row, col, radius = 1) {
+    const r0 = Math.max(row - radius, 0), r1 = Math.min(row + radius, this.rows - 1);
+    const c0 = Math.max(col - radius, 0), c1 = Math.min(col + radius, this.cols - 1);
+    return [this.cellBounds(r1, c0)[0], this.cellBounds(r0, c1)[1]];
+  }
+}
+
+export const CELL_NONE = 0, CELL_BURNING = 1, CELL_BURNED = 2;
+
+// State of every cell at step t. ignited = [[index, step], ...]: a cell burns
+// during the step it ignites and is burned out afterwards.
+export function fireState(ignited, nCells, t) {
+  const state = new Uint8Array(nCells);
+  for (const [i, step] of ignited) {
+    if (step > t) continue;
+    state[i] = step === t ? CELL_BURNING : CELL_BURNED;
+  }
+  return state;
+}
+
+export function countState(state) {
+  let burning = 0, burned = 0;
+  for (const s of state) {
+    if (s === CELL_BURNING) burning++;
+    else if (s === CELL_BURNED) burned++;
+  }
+  return { burning, burned };
+}
+
+// Risk 0..1 -> RGBA on a yellow-orange-red ramp; null (outside the park) is transparent.
+const RISK_STOPS = [
+  [0.0, [255, 245, 190]],
+  [0.5, [253, 141, 60]],
+  [1.0, [189, 0, 38]],
+];
+
+export function riskColour(v, alpha = 255) {
+  if (v === null || v === undefined || Number.isNaN(v)) return [0, 0, 0, 0];
+  const x = Math.min(Math.max(v, 0), 1);
+  for (let k = 1; k < RISK_STOPS.length; k++) {
+    const [x1, c1] = RISK_STOPS[k];
+    if (x <= x1) {
+      const [x0, c0] = RISK_STOPS[k - 1];
+      const t = (x - x0) / (x1 - x0);
+      return [0, 1, 2].map((j) => Math.round(c0[j] + t * (c1[j] - c0[j]))).concat(alpha);
+    }
+  }
+  return [...RISK_STOPS.at(-1)[1], alpha];
+}
+
+export const FIRE_RGBA = {
+  [CELL_BURNING]: [255, 120, 0, 255],
+  [CELL_BURNED]: [70, 30, 20, 210],
+};
+
+// Fill an RGBA pixel buffer (rows x cols) from a per-cell colour function.
+export function paint(pixels, nCells, colourOf) {
+  for (let i = 0; i < nCells; i++) {
+    const [r, g, b, a] = colourOf(i);
+    const p = i * 4;
+    pixels[p] = r; pixels[p + 1] = g; pixels[p + 2] = b; pixels[p + 3] = a;
+  }
+  return pixels;
+}
+
+// Smallest angle between two compass directions, in degrees.
+export function angleGap(a, b) {
+  const d = Math.abs((((a - b) % 360) + 360) % 360);
+  return Math.min(d, 360 - d);
+}
+
+// Demo mode: the pre-computed scenario closest to the clicked cell and chosen wind.
+export function nearestScenario(scenarios, [row, col], windDeg) {
+  let best = null, bestKey = Infinity;
+  for (const s of scenarios) {
+    const dist = Math.hypot(s.ignition[0] - row, s.ignition[1] - col);
+    const key = dist * 1000 + angleGap(s.wind_dir_deg, windDeg);
+    if (key < bestKey) { best = s; bestKey = key; }
+  }
+  return best;
+}
+
+export function formatMinutes(min) {
+  const h = Math.floor(min / 60), m = Math.round(min % 60);
+  return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
+}
