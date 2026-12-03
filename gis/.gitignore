@@ -1,0 +1,10 @@
+# Team rule 5: large raw downloads stay on the shared drive, not in Git.
+# Run download_data.py (or RUN_DOWNLOAD.bat) to get them again.
+raw/cog_*/
+raw/openmeteo/
+raw/osm_overpass.json
+raw/*.part
+raw/DONE_*.txt
+# out/grid/ is the same as backend/data/grid/, which is committed
+out/grid/
+__pycache__/

@@ -1,0 +1,22 @@
+{
+ "shape": [
+  189,
+  287
+ ],
+ "elevation_m": [
+  488,
+  1589
+ ],
+ "park_cells": 8603,
+ "park_ha": 8603,
+ "burnable_cells": 44209,
+ "burnable_in_park": 8590,
+ "landcover_in_park": {
+  "tree cover": 8116,
+  "shrubland": 268,
+  "grassland": 122,
+  "cropland": 84,
+  "built-up": 13
+ },
+ "max_slope_deg": 47.1
+}

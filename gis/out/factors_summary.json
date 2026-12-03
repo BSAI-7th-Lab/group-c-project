@@ -1,0 +1,11 @@
+{
+ "viirs_detections_in_grid": 2608,
+ "factors_mean_in_park": {
+  "fire_history": 0.102,
+  "fuel": 0.974,
+  "slope": 0.44,
+  "aspect": 0.607,
+  "near_roads": 0.861,
+  "near_settlements": 0.58
+ }
+}

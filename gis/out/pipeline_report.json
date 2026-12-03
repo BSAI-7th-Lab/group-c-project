@@ -1,0 +1,141 @@
+{
+ "GC-10 grid": {
+  "shape": [
+   189,
+   287
+  ],
+  "elevation_m": [
+   488,
+   1589
+  ],
+  "park_cells": 8603,
+  "park_ha": 8603,
+  "burnable_cells": 44209,
+  "burnable_in_park": 8590,
+  "landcover_in_park": {
+   "tree cover": 8116,
+   "shrubland": 268,
+   "grassland": 122,
+   "cropland": 84,
+   "built-up": 13
+  },
+  "max_slope_deg": 47.1
+ },
+ "GC-11 travel time": {
+  "stations": 2,
+  "road_cells": 16292,
+  "trail_cells": 2436,
+  "park_burnable_reachable": 1.0,
+  "park_minutes_median": 34.2,
+  "park_minutes_p90": 56.1
+ },
+ "GC-11 risk factors": {
+  "viirs_detections_in_grid": 2608,
+  "factors_mean_in_park": {
+   "fire_history": 0.102,
+   "fuel": 0.974,
+   "slope": 0.44,
+   "aspect": 0.607,
+   "near_roads": 0.861,
+   "near_settlements": 0.58
+  }
+ },
+ "GC-21 PSO risk weights": {
+  "factors": [
+   "fire_history",
+   "fuel",
+   "slope",
+   "aspect",
+   "near_roads",
+   "near_settlements"
+  ],
+  "weights": {
+   "fire_history": 0.7864,
+   "fuel": 0.0338,
+   "slope": 0.1798,
+   "aspect": 0.0,
+   "near_roads": 0.0,
+   "near_settlements": 0.0
+  },
+  "train_auc": 0.776,
+  "train_auc_equal_weights": 0.5442,
+  "train_auc_single_factor": {
+   "fire_history": 0.7592,
+   "fuel": 0.6336,
+   "slope": 0.7128,
+   "aspect": 0.4296,
+   "near_roads": 0.3738,
+   "near_settlements": 0.2731
+  },
+  "train_history_years": [
+   2012,
+   2016
+  ],
+  "train_label_years": [
+   2017,
+   2021
+  ],
+  "train_cells": 44209,
+  "train_burned_cells": 759,
+  "pso": {
+   "particles": 30,
+   "iterations": 100,
+   "w": [
+    0.9,
+    0.4
+   ],
+   "c1": 2.0,
+   "c2": 2.0,
+   "vmax": 0.2,
+   "seed": 67
+  }
+ },
+ "GC-22 test + export": {
+  "comparison": [
+   {
+    "map": "PSO weights (GC-21)",
+    "auc_grid": 0.777,
+    "auc_park": 0.642
+   },
+   {
+    "map": "Equal weights",
+    "auc_grid": 0.57,
+    "auc_park": 0.457
+   },
+   {
+    "map": "Fire history only",
+    "auc_grid": 0.766,
+    "auc_park": 0.646
+   },
+   {
+    "map": "Fuel only",
+    "auc_grid": 0.642,
+    "auc_park": 0.485
+   }
+  ],
+  "test_years": "2022 onwards",
+  "cells_grid": 44209,
+  "burned_grid": 1312,
+  "cells_park": 8590,
+  "burned_park": 206
+ },
+ "GC-31 scenarios": {
+  "source": "GC-31: ignition points from the learned risk map (GC-21/22); winds from Open-Meteo ERA5 at the hours of VIIRS fire detections in the park, 2012-2025",
+  "fire_hours_matched": 411,
+  "wind_speed_percentiles_kmh": {
+   "p25": 6.2,
+   "p50": 8.3,
+   "p90": 12.6
+  },
+  "fire_day_direction_sectors_toward": {
+   "0": 30,
+   "45": 43,
+   "90": 53,
+   "135": 146,
+   "180": 54,
+   "225": 43,
+   "270": 8,
+   "315": 34
+  }
+ }
+}

@@ -1,0 +1,361 @@
+{
+ "source": "GC-31: ignition points from the learned risk map (GC-21/22); winds from Open-Meteo ERA5 at the hours of VIIRS fire detections in the park, 2012-2025",
+ "fire_hours_matched": 411,
+ "wind_speed_percentiles_kmh": {
+  "p25": 6.2,
+  "p50": 8.3,
+  "p90": 12.6
+ },
+ "fire_day_direction_sectors_toward": {
+  "0": 30,
+  "45": 43,
+  "90": 53,
+  "135": 146,
+  "180": 54,
+  "225": 43,
+  "270": 8,
+  "315": 34
+ },
+ "scenarios": [
+  {
+   "id": "i1_calm",
+   "wind": "calm",
+   "ignition": [
+    97,
+    53
+   ],
+   "lat": 33.74225,
+   "lon": 72.95778,
+   "risk": 0.447,
+   "travel_minutes": 48.5,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 6.2,
+   "wind_dir_deg": 151
+  },
+  {
+   "id": "i1_moderate",
+   "wind": "moderate",
+   "ignition": [
+    97,
+    53
+   ],
+   "lat": 33.74225,
+   "lon": 72.95778,
+   "risk": 0.447,
+   "travel_minutes": 48.5,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 8.3,
+   "wind_dir_deg": 134
+  },
+  {
+   "id": "i1_strong",
+   "wind": "strong",
+   "ignition": [
+    97,
+    53
+   ],
+   "lat": 33.74225,
+   "lon": 72.95778,
+   "risk": 0.447,
+   "travel_minutes": 48.5,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 12.6,
+   "wind_dir_deg": 102
+  },
+  {
+   "id": "i1_change",
+   "wind": "change",
+   "ignition": [
+    97,
+    53
+   ],
+   "lat": 33.74225,
+   "lon": 72.95778,
+   "risk": 0.447,
+   "travel_minutes": 48.5,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 8.3,
+   "wind_dir_deg": 134,
+   "wind_change": {
+    "step": 10,
+    "wind_dir_deg": 180
+   }
+  },
+  {
+   "id": "i2_calm",
+   "wind": "calm",
+   "ignition": [
+    82,
+    109
+   ],
+   "lat": 33.75575,
+   "lon": 73.01826,
+   "risk": 0.604,
+   "travel_minutes": 74.6,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 6.2,
+   "wind_dir_deg": 151
+  },
+  {
+   "id": "i2_moderate",
+   "wind": "moderate",
+   "ignition": [
+    82,
+    109
+   ],
+   "lat": 33.75575,
+   "lon": 73.01826,
+   "risk": 0.604,
+   "travel_minutes": 74.6,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 8.3,
+   "wind_dir_deg": 134
+  },
+  {
+   "id": "i2_strong",
+   "wind": "strong",
+   "ignition": [
+    82,
+    109
+   ],
+   "lat": 33.75575,
+   "lon": 73.01826,
+   "risk": 0.604,
+   "travel_minutes": 74.6,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 12.6,
+   "wind_dir_deg": 102
+  },
+  {
+   "id": "i2_change",
+   "wind": "change",
+   "ignition": [
+    82,
+    109
+   ],
+   "lat": 33.75575,
+   "lon": 73.01826,
+   "risk": 0.604,
+   "travel_minutes": 74.6,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 8.3,
+   "wind_dir_deg": 134,
+   "wind_change": {
+    "step": 10,
+    "wind_dir_deg": 180
+   }
+  },
+  {
+   "id": "i3_calm",
+   "wind": "calm",
+   "ignition": [
+    82,
+    156
+   ],
+   "lat": 33.75575,
+   "lon": 73.06902,
+   "risk": 0.471,
+   "travel_minutes": 27.6,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 6.2,
+   "wind_dir_deg": 151
+  },
+  {
+   "id": "i3_moderate",
+   "wind": "moderate",
+   "ignition": [
+    82,
+    156
+   ],
+   "lat": 33.75575,
+   "lon": 73.06902,
+   "risk": 0.471,
+   "travel_minutes": 27.6,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 8.3,
+   "wind_dir_deg": 134
+  },
+  {
+   "id": "i3_strong",
+   "wind": "strong",
+   "ignition": [
+    82,
+    156
+   ],
+   "lat": 33.75575,
+   "lon": 73.06902,
+   "risk": 0.471,
+   "travel_minutes": 27.6,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 12.6,
+   "wind_dir_deg": 102
+  },
+  {
+   "id": "i3_change",
+   "wind": "change",
+   "ignition": [
+    82,
+    156
+   ],
+   "lat": 33.75575,
+   "lon": 73.06902,
+   "risk": 0.471,
+   "travel_minutes": 27.6,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 8.3,
+   "wind_dir_deg": 134,
+   "wind_change": {
+    "step": 10,
+    "wind_dir_deg": 180
+   }
+  },
+  {
+   "id": "i4_calm",
+   "wind": "calm",
+   "ignition": [
+    63,
+    201
+   ],
+   "lat": 33.77285,
+   "lon": 73.11762,
+   "risk": 0.512,
+   "travel_minutes": 53.4,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 6.2,
+   "wind_dir_deg": 151
+  },
+  {
+   "id": "i4_moderate",
+   "wind": "moderate",
+   "ignition": [
+    63,
+    201
+   ],
+   "lat": 33.77285,
+   "lon": 73.11762,
+   "risk": 0.512,
+   "travel_minutes": 53.4,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 8.3,
+   "wind_dir_deg": 134
+  },
+  {
+   "id": "i4_strong",
+   "wind": "strong",
+   "ignition": [
+    63,
+    201
+   ],
+   "lat": 33.77285,
+   "lon": 73.11762,
+   "risk": 0.512,
+   "travel_minutes": 53.4,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 12.6,
+   "wind_dir_deg": 102
+  },
+  {
+   "id": "i4_change",
+   "wind": "change",
+   "ignition": [
+    63,
+    201
+   ],
+   "lat": 33.77285,
+   "lon": 73.11762,
+   "risk": 0.512,
+   "travel_minutes": 53.4,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 8.3,
+   "wind_dir_deg": 134,
+   "wind_change": {
+    "step": 10,
+    "wind_dir_deg": 180
+   }
+  },
+  {
+   "id": "i5_calm",
+   "wind": "calm",
+   "ignition": [
+    34,
+    213
+   ],
+   "lat": 33.79895,
+   "lon": 73.13058,
+   "risk": 0.555,
+   "travel_minutes": 53.7,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 6.2,
+   "wind_dir_deg": 151
+  },
+  {
+   "id": "i5_moderate",
+   "wind": "moderate",
+   "ignition": [
+    34,
+    213
+   ],
+   "lat": 33.79895,
+   "lon": 73.13058,
+   "risk": 0.555,
+   "travel_minutes": 53.7,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 8.3,
+   "wind_dir_deg": 134
+  },
+  {
+   "id": "i5_strong",
+   "wind": "strong",
+   "ignition": [
+    34,
+    213
+   ],
+   "lat": 33.79895,
+   "lon": 73.13058,
+   "risk": 0.555,
+   "travel_minutes": 53.7,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 12.6,
+   "wind_dir_deg": 102
+  },
+  {
+   "id": "i5_change",
+   "wind": "change",
+   "ignition": [
+    34,
+    213
+   ],
+   "lat": 33.79895,
+   "lon": 73.13058,
+   "risk": 0.555,
+   "travel_minutes": 53.7,
+   "steps": 30,
+   "cell_m": 100.0,
+   "wind_speed_kmh": 8.3,
+   "wind_dir_deg": 134,
+   "wind_change": {
+    "step": 10,
+    "wind_dir_deg": 180
+   }
+  }
+ ]
+}

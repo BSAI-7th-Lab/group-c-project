@@ -1,0 +1,22 @@
+[
+ {
+  "id": "S1",
+  "name": "Islamabad Fire Department",
+  "kind": "fire_station",
+  "osm_id": "node/297647905",
+  "lat": 33.6995966,
+  "lon": 73.0731389,
+  "row": 144,
+  "col": 160
+ },
+ {
+  "id": "S2",
+  "name": "Fire Brigade",
+  "kind": "fire_station",
+  "osm_id": "node/4887841042",
+  "lat": 33.6729379,
+  "lon": 73.0168171,
+  "row": 174,
+  "col": 107
+ }
+]
