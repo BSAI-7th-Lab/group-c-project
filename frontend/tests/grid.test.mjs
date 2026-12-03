@@ -5,7 +5,7 @@ import test from "node:test";
 import { barChart, lineChart } from "../js/charts.js";
 import {
   CELL_BURNED, CELL_BURNING, CELL_NONE, GridGeo, angleGap, countState, fireState, formatMinutes,
-  nearestScenario, paint, riskColour,
+  matchScenario, nearestScenario, paint, riskColour, routeLatLngs, routeSummary, scenarioLabel,
 } from "../js/grid.js";
 
 const geo = new GridGeo({ rows: 10, cols: 20, bounds: [[33.0, 73.0], [34.0, 75.0]] });
@@ -93,4 +93,40 @@ test("charts render SVG and escape labels", () => {
   const line = lineChart([{ name: "PSO", values: [10, 8, 7], cls: "line-pso" }], { title: "Conv" });
   assert.match(line, /<polyline class="line line-pso"/);
   assert.equal(lineChart([{ name: "x", values: [] }]), "");
+});
+
+test("scenario picker label and exact match", () => {
+  const sc = [
+    { id: "i1_calm", ignition: [40, 20], wind_dir_deg: 45, wind_speed_kmh: 5, n_units: 4 },
+    { id: "i1_strong", ignition: [40, 20], wind_dir_deg: 45, wind_speed_kmh: 30, n_units: 4 },
+  ];
+  assert.equal(scenarioLabel(sc[0]), "i1_calm · 5 km/h toward 45° · 4 units");
+  assert.equal(matchScenario(sc, [40, 20], 45, 30, 4).id, "i1_strong");
+  assert.equal(matchScenario(sc, [40, 20], 405, 5, 4).id, "i1_calm");   // 405° is 45°
+  assert.equal(matchScenario(sc, [40, 20], 45, 20, 4), null);           // speed differs
+  assert.equal(matchScenario(sc, [40, 20], 45, 5, 3), null);            // units differ
+  assert.equal(matchScenario(sc, null, 45, 5, 4), null);
+});
+
+test("wind-change scenarios: labelled, never matched or picked by a click", () => {
+  const base = { ignition: [40, 20], wind_dir_deg: 45, wind_speed_kmh: 12, n_units: 4 };
+  const sc = [
+    { ...base, id: "i1_change", wind_change: { step: 10, wind_dir_deg: 135 } },
+    { ...base, id: "i1_moderate" },
+  ];
+  assert.equal(scenarioLabel(sc[0]), "i1_change · 12 km/h toward 45° · turns to 135° after 50 min · 4 units");
+  assert.equal(matchScenario(sc, [40, 20], 45, 12, 4).id, "i1_moderate");
+  assert.equal(nearestScenario(sc, [40, 20], 45).id, "i1_moderate");
+});
+
+test("routes: road geometry when present, else cell centres; summary text", () => {
+  const geo = new GridGeo({ rows: 10, cols: 20, bounds: [[33.7, 73.0], [33.8, 73.2]] });
+  const aco = { coords: [[33.71, 73.01], [33.72, 73.02]], path: [[9, 0], [8, 1]], method: "aco", minutes: 23.4, gap_pct: 1.26 };
+  assert.deepEqual(routeLatLngs(aco, geo), [[33.71, 73.01], [33.72, 73.02]]);
+  const cells = { path: [[0, 0], [1, 1]], minutes: 7 };
+  assert.deepEqual(routeLatLngs(cells, geo), [geo.cellCentre(0, 0), geo.cellCentre(1, 1)]);
+  assert.equal(routeSummary(aco), "ACO 23 min (+1.3% vs shortest)");
+  assert.equal(routeSummary({ ...aco, gap_pct: 0 }), "ACO 23 min (same as shortest)");
+  assert.equal(routeSummary(cells), "7 min");
+  assert.equal(routeSummary(null), "");
 });

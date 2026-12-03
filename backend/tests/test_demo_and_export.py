@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from demo.build_demo import build
-from demo.mock_api import handle_optimize, handle_simulate
+from demo.mock_api import PRECOMPUTED, SCENARIO_INDEX, cache_key, handle_optimize, handle_routes, handle_simulate
 from demo.standin_fire import _shift, simulate, wind_strength_from_speed
 from demo.synthetic_park import build_park, ignition_points
 from optimizer.export import fire_payload, flat, grid_payload, run_payload
@@ -124,3 +124,23 @@ def test_run_payload_keeps_runner_fields():
     out = run_payload(row, {"steps": 3, "ignited": []}, [20.0], [{"unit": 1}])
     assert out["method"] == "pso" and out["cells"] == [[1, 2]] and out["routes"] == [{"unit": 1}]
     assert out["mean_burned_cells"] == 10.5 and out["steps"] == 3
+
+
+def test_mock_api_answers_precomputed_scenarios_from_file():
+    if not SCENARIO_INDEX:
+        pytest.skip("no demo data built")
+    meta = SCENARIO_INDEX[0]
+    req = {"ignition": meta["ignition"], "wind_dir_deg": meta["wind_dir_deg"],
+           "wind_speed_kmh": meta["wind_speed_kmh"], "n_units": meta["n_units"], "method": "pso"}
+    stored = PRECOMPUTED[cache_key(meta["ignition"], meta["wind_dir_deg"], meta["wind_speed_kmh"], meta["n_units"], "pso")]
+    assert handle_optimize(req) is stored
+
+
+def test_mock_api_routes():
+    out = handle_routes({"cells": [[30, 60], [22, 62]]})
+    assert [r["unit"] for r in out["routes"]] == [1, 2]
+    assert out["routes"][0]["path"][-1] == [30, 60]
+    with pytest.raises(ValueError):
+        handle_routes({"cells": [[999, 0]]})
+    with pytest.raises(ValueError):
+        handle_routes({"cells": []})

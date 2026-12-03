@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "700b8772-6c36-57fd-a9c2-b8abc6623856",
     "name": "Margalla Wildfire Planner API",
-    "description": "Requests and tests for the dashboard API (Jira GC-33 contract, shapes in backend/optimizer/export.py). Choose the 'Local mock API' environment, or point baseUrl at the FastAPI server.",
+    "description": "Requests and tests for the dashboard API (contract in backend/optimizer/export.py). Runs against the FastAPI backend (api/main.py, environment 'FastAPI backend') or the mock (demo/mock_api.py, environment 'Local mock API').",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -58,7 +58,7 @@
             "scenarios"
           ]
         },
-        "description": ""
+        "description": "Pre-computed scenarios (GC-34). The first one is remembered for requests 10 and 11."
       },
       "event": [
         {
@@ -66,8 +66,17 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "const list = pm.response.json().scenarios;",
               "pm.test('status 200', () => pm.response.to.have.status(200));",
-              "pm.test('scenarios is a list', () => pm.expect(pm.response.json().scenarios).to.be.an('array'));"
+              "pm.test('scenarios is a list', () => pm.expect(list).to.be.an('array'));",
+              "pm.test('each scenario has id, ignition, wind and file', () => {",
+              "  list.forEach(s => pm.expect(s).to.include.keys('id', 'ignition', 'wind_dir_deg', 'wind_speed_kmh', 'n_units', 'file'));",
+              "});",
+              "if (list.length) {",
+              "  const s = list[0];",
+              "  pm.collectionVariables.set('scenarioId', s.id);",
+              "  pm.collectionVariables.set('scenarioBody', JSON.stringify({ignition: s.ignition, wind_dir_deg: s.wind_dir_deg, wind_speed_kmh: s.wind_speed_kmh, n_units: s.n_units, method: 'pso'}));",
+              "}"
             ]
           }
         }
@@ -304,6 +313,237 @@
           }
         }
       ]
+    },
+    {
+      "name": "8. Health check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "description": "Quick check that the server is up (used before the live demo)."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('server says ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Get the risk map",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/risk-map",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "risk-map"
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const m = pm.response.json();",
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('one risk value per cell', () => pm.expect(m.risk.length).to.eql(m.rows * m.cols));",
+              "pm.test('risk values are between 0 and 1 (null outside the park)', () => {",
+              "  m.risk.forEach(v => { if (v !== null) pm.expect(v).to.be.within(0, 1); });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Get one pre-computed scenario",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/scenarios/{{scenarioId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "scenarios",
+            "{{scenarioId}}"
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const s = pm.response.json();",
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('has all five methods', () => pm.expect(s.runs).to.include.keys('none', 'random', 'greedy', 'gwo', 'pso'));",
+              "pm.test('PSO burns no more than no response', () => pm.expect(s.runs.pso.mean_burned_cells).to.be.at.most(s.runs.none.mean_burned_cells));",
+              "pm.collectionVariables.set('scenarioPsoCells', JSON.stringify(s.runs.pso.cells));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Pre-computed optimize answers at once",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/optimize",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "optimize"
+          ]
+        },
+        "description": "The live demo relies on this: a request that matches a pre-computed scenario must not run the optimizer again.",
+        "body": {
+          "mode": "raw",
+          "raw": "{{scenarioBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const r = pm.response.json();",
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('answered from the pre-computed file in under 1 s', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+              "pm.test('same plan as the stored scenario', () => pm.expect(JSON.stringify(r.cells)).to.eql(pm.collectionVariables.get('scenarioPsoCells')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Crew routes for unit cells",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/routes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "routes"
+          ]
+        },
+        "description": "Shortest paths until the ACO routes (GC-27) replace them; same shape.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cells\": [\n    [\n      30,\n      60\n    ],\n    [\n      22,\n      62\n    ]\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const out = pm.response.json();",
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('one route per cell, ending at that cell', () => {",
+              "  pm.expect(out.routes.length).to.eql(2);",
+              "  pm.expect(out.routes[0].path[out.routes[0].path.length - 1]).to.eql([30, 60]);",
+              "  pm.expect(out.routes[1].path[out.routes[1].path.length - 1]).to.eql([22, 62]);",
+              "});",
+              "pm.test('every route has a station and travel minutes', () => out.routes.forEach(r => pm.expect(r).to.include.keys('station', 'minutes')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Reject a route cell outside the grid",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/routes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "routes"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cells\": [\n    [\n      999,\n      0\n    ]\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 400 Bad Request', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -317,6 +557,18 @@
     },
     {
       "key": "noResponseBurned",
+      "value": ""
+    },
+    {
+      "key": "scenarioId",
+      "value": ""
+    },
+    {
+      "key": "scenarioBody",
+      "value": ""
+    },
+    {
+      "key": "scenarioPsoCells",
       "value": ""
     }
   ]

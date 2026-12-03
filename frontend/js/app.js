@@ -1,12 +1,15 @@
 // Margalla Wildfire Planner dashboard.
 //   GC-36  risk layer, click-to-ignite, wind controls, fire animation
 //   GC-37  unit positions, crew routes, result charts, polish
+//   GC-44  real park grid, boundary and learned risk layer (data/park/)
+//   GC-46  ACO crew routes along the roads and trails
 
-import { API_BASE, DEMO_PATH, FRAME_MS, METHOD_LABELS, UNIT_COLOURS } from "./config.js";
+import { API_BASE, DEMO_PATH, FRAME_MS, METHOD_LABELS, PARK_PATH, UNIT_COLOURS } from "./config.js";
 import { barChart, lineChart } from "./charts.js";
 import { connect } from "./data.js";
 import {
-  CELL_NONE, FIRE_RGBA, GridGeo, countState, fireState, formatMinutes, nearestScenario, paint, riskColour,
+  CELL_NONE, FIRE_RGBA, GridGeo, countState, fireState, formatMinutes, matchScenario, nearestScenario, paint,
+  riskColour, routeLatLngs, routeSummary, scenarioLabel,
 } from "./grid.js";
 import { createMap, loadBoundary } from "./map.js";
 
@@ -98,6 +101,7 @@ const LegendControl = L.Control.extend({
       <div class="legend-row"><span class="sw sw-burning"></span>burning</div>
       <div class="legend-row"><span class="sw sw-burned"></span>burned</div>
       <div class="legend-row"><span class="sw sw-block"></span>unit's suppressed area</div>
+      <div class="legend-row"><span class="sw sw-route"></span>crew route</div>
       <div class="legend-row"><span class="sw sw-station"></span>fire station</div>`;
     return div;
   },
@@ -135,7 +139,6 @@ function drawStations() {
 
 function drawCandidates() {
   layers.candidates.clearLayers();
-  if (state.source.mode !== "demo") return;
   const seen = new Set();
   for (const s of state.scenarios) {
     const key = s.ignition.join(",");
@@ -182,7 +185,44 @@ function pickDemoScenario(cell) {
   $("units").value = String(meta.n_units);
   updateCompass();
   drawIgnition();
+  $("scenario").value = meta.id;
   if (changed) resetRuns();
+}
+
+// ---------------------------------------------------------------- pre-computed scenarios
+
+function fillScenarioPicker() {
+  const select = $("scenario");
+  for (const s of state.scenarios) {
+    const opt = document.createElement("option");
+    opt.value = s.id;
+    opt.textContent = scenarioLabel(s);
+    select.appendChild(opt);
+  }
+  select.disabled = state.scenarios.length === 0;
+}
+
+// Show which pre-computed scenario (if any) the current settings match.
+function syncScenarioPicker() {
+  const { windDir, windSpeed, units } = controls();
+  const hit = matchScenario(state.scenarios, state.ignition, windDir, windSpeed, units);
+  $("scenario").value = hit ? hit.id : "";
+}
+
+function onScenarioPicked() {
+  const meta = state.scenarios.find((s) => s.id === $("scenario").value);
+  if (!meta) return;
+  $("wind-dir").value = meta.wind_dir_deg;
+  $("wind-speed").value = meta.wind_speed_kmh;
+  $("units").value = String(meta.n_units);
+  updateCompass();
+  state.ignition = meta.ignition;
+  state.scenario = meta;
+  drawIgnition();
+  resetRuns();
+  map.panTo(state.geo.cellCentre(...meta.ignition));
+  setStatus(`Scenario ${meta.id} loaded. Simulate the fire or plan a response; the results come from the pre-computed file at once.`);
+  updateButtons();
 }
 
 function onMapClick(e) {
@@ -199,7 +239,9 @@ function onMapClick(e) {
     state.ignition = cell;
     drawIgnition();
     resetRuns();
-    setStatus("Ignition point set. Simulate the fire or plan a response.");
+    syncScenarioPicker();
+    setStatus("Ignition point set. Simulate the fire or plan a response."
+      + ($("scenario").value ? " This matches a pre-computed scenario, so results come at once." : ""));
   }
   updateButtons();
 }
@@ -215,6 +257,7 @@ function onWindOrUnitsChange() {
     }
   } else if (state.ignition) {
     resetRuns();
+    syncScenarioPicker();
     setStatus("Scenario changed. Simulate the fire or plan a response again.");
   }
 }
@@ -224,8 +267,11 @@ function onWindOrUnitsChange() {
 async function getRun(method) {
   if (state.runs[method]) return state.runs[method];
   const { windDir, windSpeed, units } = controls();
-  if (state.source.mode === "demo") {
-    const data = await state.source.scenario(state.scenario);
+  const precomputed = state.source.mode === "api"
+    ? matchScenario(state.scenarios, state.ignition, windDir, windSpeed, units) : null;
+  if (state.source.mode === "demo" || precomputed) {
+    // the whole scenario file at once, so the chart can compare all five methods
+    const data = await state.source.scenario(state.source.mode === "demo" ? state.scenario : precomputed);
     Object.assign(state.runs, data.runs);
   } else {
     const req = { ignition: state.ignition, wind_dir_deg: windDir, wind_speed_kmh: windSpeed };
@@ -275,11 +321,13 @@ function showRun(method, run) {
 
   (run.routes || []).forEach((route, k) => {
     const colour = UNIT_COLOURS[k % UNIT_COLOURS.length];
-    const latlngs = route.path.map(([r, c]) => state.geo.cellCentre(r, c));
-    L.polyline(latlngs, { color: colour, weight: 3, opacity: 0.85, dashArray: "6 5", interactive: false })
-      .addTo(layers.routes);
+    const onRoads = Array.isArray(route.coords) && route.coords.length > 1;
+    // ACO routes follow the real roads and trails (solid); grid shortest paths are dashed
+    L.polyline(routeLatLngs(route, state.geo), {
+      color: colour, weight: onRoads ? 4 : 3, opacity: 0.9, dashArray: onRoads ? null : "6 5", interactive: false,
+    }).addTo(layers.routes);
     const st = stations[route.station];
-    if (st) route.stationName = st.name;
+    route.stationName = route.station_name || (st && st.name) || route.station;
   });
 
   (run.cells || []).forEach(([r, c], k) => {
@@ -295,7 +343,11 @@ function showRun(method, run) {
     const arrival = run.arrival_minutes ? run.arrival_minutes[k] : null;
     L.marker(state.geo.cellCentre(r, c), { icon, keyboard: false })
       .bindPopup(`<b>Unit ${k + 1}</b><br>${route ? `From ${esc(route.stationName || route.station)}<br>` : ""}`
-        + `${arrival !== null ? `Arrives after ${formatMinutes(arrival)}` : ""}`)
+        + `${arrival !== null ? `Arrives after ${formatMinutes(arrival)}` : ""}`
+        + `${route && route.method === "aco" ? `<br>Crew route: ${esc(routeSummary(route))}` : ""}`
+        + `${route && route.fire_detour ? "<br>The route detours around the fire" : ""}`
+        + `${route && route.fire_aware && route.min_fire_distance_m != null
+          ? `<br>Closest to the fire on the way: ${route.min_fire_distance_m} m` : ""}`)
       .addTo(layers.units);
   });
 
@@ -378,16 +430,20 @@ function renderResults() {
   let unitsTable = "";
   if (state.shown && state.shown.run.cells && state.shown.run.cells.length) {
     const run = state.shown.run;
+    const hasAco = (run.routes || []).some((r) => r.method === "aco");
     const rows = run.cells.map((_, k) => {
       const route = (run.routes || [])[k];
       const colour = UNIT_COLOURS[k % UNIT_COLOURS.length];
       return `<tr><td><span class="dot" style="background:${colour}"></span>${k + 1}</td>
         <td>${esc(route ? route.stationName || route.station : "–")}</td>
-        <td>${run.arrival_minutes ? formatMinutes(run.arrival_minutes[k]) : "–"}</td></tr>`;
+        <td>${run.arrival_minutes ? formatMinutes(run.arrival_minutes[k]) : "–"}</td>
+        ${hasAco ? `<td>${esc(routeSummary(route))}</td>` : ""}</tr>`;
     }).join("");
     unitsTable = `<table class="units"><caption>${esc(METHOD_LABELS[state.shown.method])} plan</caption>
-      <thead><tr><th>Unit</th><th>From</th><th>Arrives</th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="hint">${run.n_evals ? `${run.n_evals} fitness evaluations · ${run.runtime_s.toFixed(1)} s` : ""}</p>`;
+      <thead><tr><th>Unit</th><th>From</th><th>Arrives</th>${hasAco ? "<th>Crew route</th>" : ""}</tr></thead>
+      <tbody>${rows}</tbody></table>
+      <p class="hint">${run.n_evals ? `${run.n_evals} fitness evaluations · ${run.runtime_s.toFixed(1)} s` : ""}
+      ${hasAco ? "<br>Arrives: travel-time map the optimizer uses. Crew route: ACO along the roads and trails, steering clear of this run's fire, compared with the shortest road route (Dijkstra)." : ""}</p>`;
   }
   box.innerHTML = unitsTable + bars + conv;
 }
@@ -401,10 +457,11 @@ async function start() {
   updateCompass();
 
   const params = new URLSearchParams(location.search);
-  const { source, warning } = await connect(params.get("api") || API_BASE, DEMO_PATH);
+  const apiBase = params.has("demo") ? null : params.get("api") || API_BASE;
+  // ?data=demo forces the synthetic demo grid; otherwise the real park data (GC-44) when it has been built
+  const dataPaths = params.get("data") === "demo" ? [DEMO_PATH] : [PARK_PATH, DEMO_PATH];
+  const { source, warning } = await connect(apiBase, dataPaths, { quiet: !params.get("api") });
   state.source = source;
-  $("source-badge").textContent = source.mode === "demo" ? "Demo data (synthetic)" : "Live API";
-  $("source-badge").dataset.mode = source.mode;
 
   try {
     state.grid = await source.grid();
@@ -414,9 +471,17 @@ async function start() {
     return;
   }
   state.geo = new GridGeo(state.grid);
+  const realGrid = state.grid.demo === false;
+  $("source-badge").textContent = source.mode === "api" ? "Live API"
+    : realGrid ? "Pre-computed · real park grid" : "Demo data (synthetic)";
+  $("source-badge").dataset.mode = source.mode;
+  $("data-note").textContent = realGrid
+    ? "Real 100 m grid: Copernicus DEM, ESA WorldCover, OpenStreetMap roads and trails; risk learned with PSO from NASA FIRMS fires."
+    : source.mode === "demo" ? "Synthetic demo grid: the layers are made up until the real park data is built." : "";
   drawRisk();
   drawStations();
   drawCandidates();
+  fillScenarioPicker();
   const boundary = await loadBoundary(map);
   map.fitBounds(boundary ? boundary.getBounds() : state.grid.bounds, { padding: [10, 10] });
 
@@ -426,7 +491,8 @@ async function start() {
     $("units").title = $("wind-speed").title = "Fixed in the demo data; free with the live API";
   }
   map.on("click", onMapClick);
-  setStatus(warning || "Click the map to set an ignition point." + (source.mode === "demo" ? " Dashed circles mark the demo scenarios." : ""),
+  const hint = state.scenarios.length ? " Dashed circles mark the pre-computed scenarios." : "";
+  setStatus(warning || "Click the map to set an ignition point, or choose a pre-computed scenario." + hint,
     warning ? "warn" : "info");
   renderResults();
 }
@@ -444,6 +510,7 @@ $("wind-dir").addEventListener("change", onWindOrUnitsChange);
 $("wind-speed").addEventListener("input", updateCompass);
 $("wind-speed").addEventListener("change", onWindOrUnitsChange);
 $("units").addEventListener("change", onWindOrUnitsChange);
+$("scenario").addEventListener("change", onScenarioPicked);
 $("simulate").addEventListener("click", () => runAndShow("none"));
 $("plan").addEventListener("click", () => runAndShow(controls().method));
 $("method").addEventListener("change", () => { if (state.shown && state.shown.method !== "none") runAndShow(controls().method); });

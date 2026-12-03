@@ -50,6 +50,11 @@ export class ApiSource {
     }
   }
 
+  // All five runs of a pre-computed scenario (GC-34), from GET /scenarios/<id>.
+  scenario(meta) {
+    return getJSON(`${this.base}/scenarios/${encodeURIComponent(meta.id)}`);
+  }
+
   post(path, body) {
     return getJSON(`${this.base}${path}`, {
       method: "POST",
@@ -67,16 +72,34 @@ export class ApiSource {
   }
 }
 
-// API if it answers, otherwise the demo data. Returns {source, warning}.
-export async function connect(apiBase, demoPath) {
+// The first pre-computed data folder that has a grid.json (data/park, then data/demo).
+async function firstData(paths) {
+  const list = Array.isArray(paths) ? paths : [paths];
+  for (const path of list.slice(0, -1)) {
+    try {
+      const res = await fetch(`${path}/grid.json`, { method: "HEAD" });
+      if (res.ok) return new DemoSource(path);
+    } catch {
+      // try the next folder
+    }
+  }
+  return new DemoSource(list[list.length - 1]);
+}
+
+// API if it answers, otherwise the pre-computed data. Returns {source, warning}.
+// dataPaths: one folder or a list, tried in order (real park data first, GC-44).
+// quiet: the API was only the default (not asked for in the URL), so falling back
+// to the pre-computed data is normal and needs no warning.
+export async function connect(apiBase, dataPaths, { quiet = false } = {}) {
   if (apiBase) {
     const api = new ApiSource(apiBase);
     try {
       await api.grid();
       return { source: api, warning: null };
     } catch (err) {
-      return { source: new DemoSource(demoPath), warning: `API not reachable (${err.message}); showing demo data.` };
+      const warning = quiet ? null : `API not reachable (${err.message}); showing pre-computed data.`;
+      return { source: await firstData(dataPaths), warning };
     }
   }
-  return { source: new DemoSource(demoPath), warning: null };
+  return { source: await firstData(dataPaths), warning: null };
 }

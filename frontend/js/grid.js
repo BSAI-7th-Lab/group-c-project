@@ -111,9 +111,12 @@ export function angleGap(a, b) {
 }
 
 // Demo mode: the pre-computed scenario closest to the clicked cell and chosen wind.
+// Wind-change scenarios (GC-31) share their ignition and first wind with another
+// scenario, so they are only chosen from the picker, never by a click.
 export function nearestScenario(scenarios, [row, col], windDeg) {
   let best = null, bestKey = Infinity;
   for (const s of scenarios) {
+    if (s.wind_change) continue;
     const dist = Math.hypot(s.ignition[0] - row, s.ignition[1] - col);
     const key = dist * 1000 + angleGap(s.wind_dir_deg, windDeg);
     if (key < bestKey) { best = s; bestKey = key; }
@@ -124,4 +127,38 @@ export function nearestScenario(scenarios, [row, col], windDeg) {
 export function formatMinutes(min) {
   const h = Math.floor(min / 60), m = Math.round(min % 60);
   return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
+}
+
+// Text for the scenario picker, e.g. "i1_calm · 5 km/h toward 45° · 4 units".
+export function scenarioLabel(s) {
+  const change = s.wind_change
+    ? ` · turns to ${s.wind_change.wind_dir_deg}° after ${s.wind_change.step * 5} min` : "";
+  return `${s.id} · ${s.wind_speed_kmh} km/h toward ${s.wind_dir_deg}°${change} · ${s.n_units} units`;
+}
+
+// The pre-computed scenario that exactly matches the current settings, or null.
+// The API answers such a request from its file at once (no waiting in the live demo).
+export function matchScenario(scenarios, ignition, windDir, windSpeed, units) {
+  if (!ignition) return null;
+  return scenarios.find((s) => !s.wind_change
+    && s.ignition[0] === ignition[0] && s.ignition[1] === ignition[1]
+    && angleGap(s.wind_dir_deg, windDir) < 0.05
+    && Math.abs(s.wind_speed_kmh - windSpeed) < 0.05
+    && s.n_units === units) || null;
+}
+
+// Crew route as map points: the road/trail geometry when the route has it (ACO
+// routes, GC-46), otherwise the centres of the grid cells it passes through.
+export function routeLatLngs(route, geo) {
+  if (Array.isArray(route.coords) && route.coords.length > 1) return route.coords.map(([lat, lon]) => [lat, lon]);
+  return (route.path || []).map(([r, c]) => geo.cellCentre(r, c));
+}
+
+// "ACO 23 min (+1.3% vs shortest)" for the units table; "" when the route has no comparison.
+export function routeSummary(route) {
+  if (!route || route.minutes == null) return "";
+  const head = `${route.method === "aco" ? "ACO " : ""}${formatMinutes(route.minutes)}`;
+  if (route.gap_pct == null) return head;
+  const gap = Math.abs(route.gap_pct) < 0.05 ? "same as shortest" : `${route.gap_pct > 0 ? "+" : ""}${route.gap_pct.toFixed(1)}% vs shortest`;
+  return `${head} (${gap})`;
 }
