@@ -1,0 +1,21 @@
+{
+ "scenarios": 15,
+ "wind_change_scenarios": 5,
+ "runs_per_method": 10,
+ "budget": {
+  "n_particles": 20,
+  "iterations": 30,
+  "patience": 10
+ },
+ "fire_seeds": [
+  11,
+  22,
+  33
+ ],
+ "n_units": 4,
+ "minutes_per_step": 5.0,
+ "rows": 480,
+ "replans": 50,
+ "runtime_s": 4850.6,
+ "cell_ha": 1.0
+}
