@@ -24,4 +24,4 @@ export const METHOD_LABELS = {
   pso: "PSO",
 };
 
-export const UNIT_COLOURS = ["#1f6feb", "#8250df", "#0f7b6c", "#bf8700", "#cf222e", "#57606a"];
+export const UNIT_COLOURS = ["#1f6feb", "#8250df", "#0f7b6c", "#9a6700", "#cf222e", "#57606a"];

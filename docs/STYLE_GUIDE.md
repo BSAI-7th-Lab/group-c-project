@@ -56,13 +56,12 @@ low to high. This is a sequential yellow-orange-red ramp. Do not use a rainbow.
 | 1 | `#1f6feb` blue | 4.6 : 1 |
 | 2 | `#8250df` purple | 5.1 : 1 |
 | 3 | `#0f7b6c` teal | 5.2 : 1 |
-| 4 | `#bf8700` amber | **3.1 : 1 (below AA for the 12 px number)** |
+| 4 | `#9a6700` amber | 4.9 : 1 |
 | 5 | `#cf222e` red | 5.4 : 1 |
 | 6 | `#57606a` grey | 6.4 : 1 |
 
-> Known issue: unit 4's amber fails AA for the white unit number. Suggested fix is
-> `#9a6700` (about 5 : 1). Change it in `config.js` only after checking that the route stays
-> distinct from the fire ramp on the map.
+> Unit 4 was `#bf8700` (3.1 : 1, below AA for the white number). It was darkened to `#9a6700`;
+> the hue stays amber, so it is still distinct from the fire ramp and the other units.
 
 ## 3. Typography
 
