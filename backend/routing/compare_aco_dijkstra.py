@@ -1,7 +1,8 @@
 """GC-27/GC-28 results: ACO routes vs Dijkstra, and fire-aware routes.
 
     cd backend
-    python -m routing.compare_aco_dijkstra          # writes routing/results/
+    python -m routing.compare_aco_dijkstra              # writes routing/results/
+    python -m routing.compare_aco_dijkstra --fire-only  # part 2 only
 
 1. Static cost (GC-27): for 30 target cells spread over the burnable part of
    the park, the ACO route from the nearest station vs the Dijkstra optimum:
@@ -79,24 +80,35 @@ def fire_comparison(router: Router) -> tuple[list[dict], list[dict]]:
         if len(cells) == 0:
             continue
         pick = cells[np.linspace(0, len(cells) - 1, 4).astype(int)]
-        cost = FireAwareCost(ignite, router.g.grid)
         for r, c in pick:
+            # measure both routes the way the router does (last 300 m to the unit's cell excluded),
+            # so the static and fire-aware distances can be compared
+            cost = FireAwareCost(ignite, router.g.grid, target_cell=(int(r), int(c)))
             plain = router.route(int(r), int(c))
             plain_min_dist = cost.min_distance(router.g, router.last_path) if len(router.last_path) > 1 else None
             aware = router.route(int(r), int(c), fire=ignite)
             rows.append({"scenario": s["id"], "target_row": int(r), "target_col": int(c), "station": plain["station"],
                          "plain_minutes": plain["minutes"], "aware_minutes": aware["minutes"],
                          "plain_min_fire_m": None if plain_min_dist is None else round(plain_min_dist),
-                         "aware_min_fire_m": aware["min_fire_distance_m"]})
+                         "aware_min_fire_m": aware["min_fire_distance_m"],
+                         "fire_detour": aware["fire_detour"]})
             routes += [dict(plain, scenario=s["id"], variant="static ACO"),
                        dict(aware, scenario=s["id"], variant="fire-aware ACO")]
     return rows, routes
 
 
 def main() -> None:
+    import sys
+
     OUT.mkdir(parents=True, exist_ok=True)
     router = demo_router(GRID)
     print("graph:", router.g.summary())
+    if "--fire-only" not in sys.argv:          # --fire-only: rerun part 2 without touching part 1's files
+        static_part(router)
+    fire_part(router)
+
+
+def static_part(router: Router) -> None:
     rows = static_comparison(router)
     with (OUT / "aco_vs_dijkstra.csv").open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=[k for k in rows[0] if k != "convergence"])
@@ -125,6 +137,8 @@ def main() -> None:
     plt.close(fig)
     print("\n".join(md))
 
+
+def fire_part(router: Router) -> None:
     frows, froutes = fire_comparison(router)
     if frows:
         with (OUT / "fire_aware.csv").open("w", newline="", encoding="utf-8") as fh:
@@ -136,11 +150,18 @@ def main() -> None:
         am = np.mean([r["aware_minutes"] for r in frows])
         pd_ = [r["plain_min_fire_m"] for r in frows if r["plain_min_fire_m"] is not None]
         ad = [r["aware_min_fire_m"] for r in frows if r["aware_min_fire_m"] is not None]
-        fmd = ["| Routes | Static ACO: mean time | Fire-aware ACO: mean time | Static: mean closest approach to fire | "
-               "Fire-aware: mean closest approach | Static routes through fire (0 m) | Fire-aware through fire |",
-               "|---|---|---|---|---|---|---|",
-               f"| {len(frows)} | {pm:.1f} min | {am:.1f} min | {np.mean(pd_):.0f} m | {np.mean(ad):.0f} m | "
-               f"{sum(1 for d in pd_ if d == 0)} | {sum(1 for d in ad if d == 0)} |"]
+        near = sum(1 for d in pd_ if d < 300)
+        fmd = ["| Routes | Static route within 300 m of the fire | Detour kept | Static ACO: mean time | "
+               "Fire-aware ACO: mean time | Static: mean closest approach to fire | Fire-aware: mean closest approach | "
+               "Static routes through fire (0 m) | Fire-aware through fire |",
+               "|---|---|---|---|---|---|---|---|---|",
+               f"| {len(frows)} | {near} | {sum(1 for r in frows if r['fire_detour'])} | {pm:.1f} min | {am:.1f} min | "
+               f"{np.mean(pd_):.0f} m | {np.mean(ad):.0f} m | "
+               f"{sum(1 for d in pd_ if d == 0)} | {sum(1 for d in ad if d == 0)} |",
+               "",
+               "Closest approach excludes the last 300 m to the unit's cell, as in the router. The fire-aware route "
+               "is only planned when the static route comes within 300 m, and kept only if it stays further from "
+               "the fire and costs at most 1.5 x the static time + 10 min."]
         (OUT / "fire_aware.md").write_text("\n".join(fmd) + "\n", encoding="utf-8")
         print("\n".join(fmd))
 

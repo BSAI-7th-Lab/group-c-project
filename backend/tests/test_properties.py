@@ -10,7 +10,9 @@ that only holds on a tidy grid shows up here:
 * Decode/repair always returns valid, reachable cells, and a repaired unit
   goes to the nearest valid cell.
 * Fitness is identical for the same plan and seeds, with the real fire model.
-* ACO route is a connected path (waits for routing/, GC-27).
+* ACO crew routes follow the road graph from the right station to the unit,
+  are never faster than Dijkstra's optimum, and a fire detour never goes
+  closer to the fire (GC-27, GC-28).
 
 Every random case comes from a fixed seed, so a failure can be reproduced.
 """
@@ -255,8 +257,133 @@ def test_path_checker():
     assert not is_connected_path([(0, 0), (0, 0)], passable)              # does not move
 
 
+# ---------------------------------------------------------------- ACO crew routes (GC-27, GC-28)
+#
+# Random road networks on a small hilly grid: three to five east-west roads of random
+# classes, joined by random north-south rungs, plus dead-end footpaths, and two or three
+# stations.
+# Every route the router returns must follow the road graph edge by edge, from the
+# station that reaches the target first to the node nearest the target cell, and can
+# never be faster than Dijkstra's shortest route.
+
+R_ROWS, R_COLS = 30, 40
+R_SOUTH, R_WEST, R_NORTH, R_EAST = 33.70, 72.90, 33.727, 72.9432          # ~100 m cells
+ROAD_CLASSES = ["primary", "tertiary", "residential", "track", "path"]
+FAST_ACO = {"n_ants": 8, "iterations": 15}                               # keeps 25 cases quick
+
+
+def _lat(r):
+    return R_NORTH - (r + 0.5) * (R_NORTH - R_SOUTH) / R_ROWS
+
+
+def _lon(c):
+    return R_WEST + (c + 0.5) * (R_EAST - R_WEST) / R_COLS
+
+
+def random_road_network(rng, folder):
+    """Write a random OSM answer, grid and stations to `folder`; return the three paths."""
+    import json
+
+    def way(wid, hw, cells):
+        return {"type": "way", "id": wid, "tags": {"highway": hw},
+                "geometry": [{"lat": _lat(r), "lon": _lon(c)} for r, c in cells]}
+
+    rows = sorted(rng.choice(np.arange(2, R_ROWS - 2, 3), size=rng.integers(3, 6), replace=False))
+    cols = list(range(1, R_COLS - 1, 3))
+    els, wid = [], 1
+    for r in rows:                                    # east-west roads, one vertex every 3 cells
+        els.append(way(wid, str(rng.choice(ROAD_CLASSES[:4])), [(int(r), c) for c in cols]))
+        wid += 1
+    for upper, lower in zip(rows, rows[1:]):          # 2-4 rungs between each pair of roads
+        for c in rng.choice(cols, size=rng.integers(2, 5), replace=False):
+            els.append(way(wid, str(rng.choice(ROAD_CLASSES)), [(int(upper), int(c)), (int(lower), int(c))]))
+            wid += 1
+    for _ in range(rng.integers(0, 3)):               # dead-end footpaths up the hill
+        r, c = int(rows[0]), int(rng.choice(cols))
+        els.append(way(wid, "path", [(r, c), (max(r - 2, 0), c + 1)]))
+        wid += 1
+    osm = folder / "osm.json"
+    osm.write_text(json.dumps({"elements": els}))
+    grid = folder / "grid"
+    grid.mkdir()
+    hills = ndimage.gaussian_filter(rng.random((R_ROWS, R_COLS)) * 600.0, sigma=5)
+    np.save(grid / "elevation.npy", (500 + hills).astype(np.float32))
+    (grid / "meta.json").write_text(json.dumps({"cell_m": 100, "bounds": [R_SOUTH, R_WEST, R_NORTH, R_EAST]}))
+    stations = [{"id": f"S{k + 1}", "name": f"Station {k + 1}",
+                 "lat": _lat(int(rng.choice(rows)) + 1), "lon": _lon(int(rng.integers(0, R_COLS)))}
+                for k in range(rng.integers(2, 4))]
+    st = folder / "stations.json"
+    st.write_text(json.dumps(stations))
+    return osm, grid, st
+
+
+def follows_road_graph(graph, path):
+    """True if every step of the node path is an edge of the road graph."""
+    return all(any(e.to == v for e in graph.adj[u]) for u, v in zip(path, path[1:]))
+
+
 @pytest.mark.skipif(importlib.util.find_spec("routing") is None,
-                    reason="ACO routing (routing/, GC-27) is not in the repo yet")
-def test_aco_route_is_a_connected_path():
-    pytest.skip("Fill in once the ACO interface is agreed with Abdullah: "
-                "assert is_connected_path(route, passable) from the station to the unit's cell")
+                    reason="ACO routing (routing/, GC-27) is not in the repo")
+@pytest.mark.parametrize("case", range(N_CASES))
+def test_aco_route_is_a_connected_path(case, tmp_path):
+    from routing.router import Router
+
+    rng = np.random.default_rng(3000 + case)
+    router = Router.load(*random_road_network(rng, tmp_path), aco_kwargs=FAST_ACO)
+    g = router.g
+    for _ in range(3):
+        row, col = int(rng.integers(0, R_ROWS)), int(rng.integers(0, R_COLS))
+        route = router.route(row, col, seed=case)
+        path = router.last_path
+        target = g.nearest_node(*g.grid.latlon_of(row, col))
+        assert path[0] == g.station_node[route["station"]]        # starts at the chosen station
+        assert path[-1] == target                                 # ends where the walk to the cell starts
+        assert follows_road_graph(g, path)                        # no jumps between roads
+        assert route["path"][-1] == [row, col]                    # the walk ends on the unit's cell
+        assert route["minutes"] >= route["dijkstra_minutes"] - 0.05   # never faster than the optimum
+        assert route["gap_pct"] >= -0.01
+        # the station chosen is the one Dijkstra says gets there first
+        best = min(router._trees, key=lambda s: router._trees[s][0].get(target, np.inf))
+        assert router._trees[route["station"]][0][target] == pytest.approx(router._trees[best][0][target])
+
+
+@pytest.mark.skipif(importlib.util.find_spec("routing") is None,
+                    reason="ACO routing (routing/, GC-27) is not in the repo")
+@pytest.mark.parametrize("case", range(10))
+def test_fire_aware_route_never_goes_closer_to_the_fire(case, tmp_path):
+    """GC-28: a detour is only kept if it stays further from the fire than the static route,
+    and it is still a connected route along the roads."""
+    from routing.router import Router
+
+    rng = np.random.default_rng(4000 + case)
+    router = Router.load(*random_road_network(rng, tmp_path), aco_kwargs=FAST_ACO)
+    g = router.g
+    row, col = int(rng.integers(0, R_ROWS)), int(rng.integers(0, R_COLS))
+    static = router.route(row, col, seed=case)
+    static_path = list(router.last_path)
+    # a fire that starts on the middle of the static route and spreads one ring of cells per step
+    mid = g.grid.cell_of(*g.pos[static_path[len(static_path) // 2]])
+    rr, cc = np.mgrid[0:R_ROWS, 0:R_COLS]
+    fire = np.maximum(np.abs(rr - mid[0]), np.abs(cc - mid[1])).astype(np.int32)
+    aware = router.route(row, col, fire=fire, seed=case)
+    assert aware["fire_aware"]
+    assert follows_road_graph(g, router.last_path)
+    assert router.last_path[-1] == static_path[-1]
+    if aware["fire_detour"]:
+        from routing.fire_aware import FireAwareCost
+        cost = FireAwareCost(fire, g.grid, 5.0, target_cell=(row, col))
+        assert cost.min_distance(g, router.last_path) > cost.min_distance(g, static_path)
+    else:
+        assert router.last_path == static_path
+    assert aware["minutes"] >= static["dijkstra_minutes"] - 0.05
+
+
+@pytest.mark.skipif(importlib.util.find_spec("routing") is None,
+                    reason="ACO routing (routing/, GC-27) is not in the repo")
+def test_aco_route_is_reproducible(tmp_path):
+    from routing.router import Router
+
+    files = random_road_network(np.random.default_rng(5000), tmp_path)
+    a = Router.load(*files, aco_kwargs=FAST_ACO).route(5, 20, seed=7)
+    b = Router.load(*files, aco_kwargs=FAST_ACO).route(5, 20, seed=7)
+    assert a == b
