@@ -34,7 +34,7 @@ This project builds a decision-support system that answers three questions:
 | # | Question | How we answer it |
 |---|---|---|
 | 1 | **Where** is a fire most likely to start? | A fire-risk map whose factor weights are learned by **PSO** from past satellite fire detections |
-| 2 | **How** will a fire spread once it starts? | A cellular-automaton fire model, calibrated to real Margalla fires with **PSO** |
+| 2 | **How** will a fire spread once it starts? | A cellular-automaton fire model, with a **PSO** calibration method |
 | 3 | **Where should limited units go, and by which route?** | **PSO** places the units (compared with **GWO** and simple baselines); **ACO** plans the crew routes |
 
 Everything is shown on a web map where you can start a fire, set the wind and compare the spread **with and without** the optimised response.
@@ -46,21 +46,21 @@ Everything is shown on a web map where you can start a fire, set the wind and co
 ```mermaid
 flowchart LR
     subgraph DATA["Free data sources"]
-        D1["DEM - SRTM / Copernicus"]
+        D1["Copernicus DEM"]
         D2["ESA WorldCover"]
         D3["OpenStreetMap"]
         D4["Open-Meteo wind"]
         D5["NASA FIRMS fires"]
     end
 
-    GIS["GIS preprocessing<br/>QGIS: clip to park,<br/>resample to 100 m grid"]
+    GIS["GIS pipeline (Python, gis/)<br/>download, clip to park,<br/>resample to 100 m grid"]
     GRID["Grid layers<br/>slope, aspect, fuel, roads,<br/>fire history, travel time"]
 
     subgraph CORE["Swarm intelligence core"]
         M1["1. Fire-risk prediction<br/>weights tuned by PSO"]
         M2["2. Fire-spread model<br/>CA calibrated by PSO"]
         M3["3. Response optimizer<br/>PSO vs GWO vs baselines"]
-        M4["4. Crew route planner<br/>ACO"]
+        M4["4. Crew route planner<br/>ACO on roads and trails"]
     end
 
     EXP["Experiments<br/>15 scenarios x 10 runs<br/>Wilcoxon tests"]
@@ -131,34 +131,36 @@ flowchart TD
 
 ```text
 group-c-project/
+├── gis/                        # Module 1 + data (Khubaib): download, 100 m grid, travel time,
+│   │                           #   risk factors, PSO risk weights, scenario set -> gis/out/
+│   └── tests/                  # GIS pipeline tests
 ├── backend/
+│   ├── data/                   # the real 100 m grid, stations, OSM roads, 20 scenarios
+│   ├── firemodel/              # Module 2 - cellular-automaton fire model and PSO calibration
 │   ├── optimizer/              # Module 3 - response optimisation
 │   │   ├── response.py         #   plan decode, repair, suppression schedule
 │   │   ├── fitness.py          #   F(x) with common random numbers
-│   │   ├── pso.py              #   Particle Swarm Optimization (from scratch)
-│   │   ├── gwo.py              #   Grey Wolf Optimizer (from scratch)
+│   │   ├── pso.py, gwo.py      #   PSO and GWO (from scratch)
 │   │   ├── baselines.py        #   no response, random, greedy downwind arc
 │   │   ├── replan.py           #   re-planning after a wind change (warm-start PSO)
 │   │   ├── runner.py           #   run(method, scenario, ...) for experiments
 │   │   └── export.py           #   JSON shapes the dashboard reads (API contract)
-│   ├── demo/                   # demo data until the real layers exist
-│   │   ├── standin_fire.py     #   stand-in fire model (records ignition times)
-│   │   ├── synthetic_park.py   #   synthetic grid, risk, stations, travel time
-│   │   ├── build_demo.py       #   runs the optimizer, writes frontend/data/demo/
-│   │   └── mock_api.py         #   stdlib mock of the API, for testing live mode
-│   └── tests/                  # pytest suite
+│   ├── routing/                # Module 4 - road graph, ACO, fire-aware cost, router
+│   ├── experiments/            # real-grid experiments, statistics, sensitivity, calibration, timing
+│   ├── api/                    # FastAPI app
+│   ├── demo/                   # synthetic test park, stand-in fire, dashboard data builder, mock API
+│   ├── park_grid.py            # shared grid loader
+│   └── tests/                  # pytest suite (296 tests)
 ├── frontend/
 │   ├── index.html              # dashboard page
-│   ├── css/style.css
-│   ├── js/                     # app, map, grid maths, data sources, SVG charts
+│   ├── css/, js/, vendor/      # styles, app code, offline Leaflet
 │   ├── tests/                  # Node unit tests (node --test)
-│   └── data/                   # demo/ (generated); park_boundary.geojson (GIS step)
-├── postman/                    # Postman collection + environment (API tests)
+│   └── data/                   # park/ (real park, pre-computed), demo/ (synthetic), park_boundary.geojson
+├── postman/                    # Postman collection + environments (API tests)
+├── docs/                       # style guide, final report, presentation and demo script
 ├── .gitignore
 └── README.md
 ```
-
-Also in `backend/`: the fire model and its calibration (`firemodel/`), the FastAPI app (`api/`), the shared grid loader (`park_grid.py`), the fire-model timing script (`experiments/`) and `requirements.txt`. Folders still to come from the team: risk module (`backend/risk/`), ACO routing (`backend/routing/`) and docs (`docs/`).
 
 > Large raw data (DEM, land cover, FIRMS downloads) is **not** stored in Git. Keep it on the shared drive; only small processed layers go in the repo.
 
@@ -192,7 +194,7 @@ python -m http.server 8000
 # open http://localhost:8000
 ```
 
-By default it uses the demo data in `frontend/data/demo/`. That is a synthetic grid with a stand-in fire model, and the plans in it come from the real PSO, GWO and baselines. To rebuild it, run `python -m demo.build_demo` in `backend/` (about 5 minutes). To try the live-API mode before the FastAPI app exists, start `python -m demo.mock_api` in `backend/` and open `http://localhost:8000/?api=http://localhost:8001/api`.
+It uses the FastAPI server when it is running. Otherwise it opens the **real park** from `frontend/data/park/`: the 20 scenarios on the real 100 m grid, pre-computed with the cellular-automaton fire model, the optimizer and the ACO router (badge "Pre-computed · real park grid"). `?demo&data=demo` shows the synthetic demo data instead. How to rebuild the data is in `frontend/README.md`. The live API still starts on the synthetic test park (`backend/demo/synthetic_park.py`); see the report, Section 4.3.
 
 | Feature | Jira |
 |---|---|
@@ -366,27 +368,19 @@ gantt
 
 ## Progress
 
-| Jira | Task | Owner | Status |
-|---|---|---|---|
-| GC-15 | Dashboard skeleton (Leaflet map, controls) | Mustafa | ✅ Done |
-| GC-16 | Response model: decode, repair, suppression | Mustafa | ✅ Done |
-| GC-25 | Fitness function and PSO optimizer | Mustafa | ✅ Done |
-| GC-26 | GWO, baselines and `run()` interface | Mustafa | ✅ Done |
-| GC-35 | Adaptive re-planning with warm-start PSO | Mustafa | ✅ Done |
-| GC-36 | Dashboard: risk layer, click-to-ignite, wind controls, fire animation | Mustafa | ✅ Done |
-| GC-37 | Dashboard: units, crew routes, result charts, polish | Mustafa | ✅ Done |
-| GC-43 | Postman collection and API tests | Mustafa | ✅ Done |
-| GC-9 – GC-11 | Data, 100 m grid, travel time, risk layers | Khubaib | ⏳ Planned |
-| GC-12 | FastAPI skeleton, shared grid loader, requirements.txt | Zain | ✅ Done |
-| GC-13 | Cellular-automaton fire model (tested on synthetic grids) | Zain | ✅ Done |
-| GC-14 | Fire model on the real grid: loader, suppression, window, timing | Zain | ✅ Done on the synthetic park grid; re-run on the real grid when GC-10 lands |
-| GC-23, GC-24 | PSO calibration and validation, `experiments/calibrate_fire.py` | Zain | ✅ Done and tested; one command each once the FIRMS fires (GC-9) are in |
-| GC-33 | API endpoints (grid, risk map, scenarios, simulate, optimize, routes) | Zain | ✅ Done, on the demo grid until the real layers land |
-| GC-34 | 15 pre-computed scenarios, dashboard integration in live-API mode | Zain | ✅ Done; team rehearsal before 14 Dec |
-| GC-17, GC-18 | Style guide, road graph | Abdullah | ⏳ Planned |
-| GC-19, GC-20 | Proposal, literature review | Qasim | ⏳ Planned |
+All five branches were merged into `main` on 3–4 December 2026 (pull requests #1 to #7). Status on Jira (project GC):
 
-The optimizer and dashboard currently run on a stand-in fire model and a synthetic grid (`backend/demo/`). They switch to the real model and GIS layers once GC-10/11/13/21/27 land: the JSON shapes stay the same, so the dashboard code does not change.
+| Member | Jira tasks | Status |
+|---|---|---|
+| Khubaib Nasir | GC-5, GC-9 – GC-11, GC-21, GC-22, GC-31, GC-32: data, 100 m grid, travel time, risk map, scenarios | ✅ Merged (#4) |
+| Muhammad Zain ul Abidin | GC-2, GC-12 – GC-14, GC-23, GC-24, GC-33, GC-34: API, fire model, calibration, scenarios | ✅ Merged (#2) |
+| Mustafa Waheed | GC-1, GC-15, GC-16, GC-25, GC-26, GC-35 – GC-37, GC-43 – GC-46: optimizer, dashboard, Postman, real-park data | ✅ Merged (#1, #6, #7) |
+| Abdullah Khan | GC-3, GC-17, GC-18, GC-27, GC-28, GC-38, GC-39: Figma design, style guide, road graph, ACO, experiments, statistics | ✅ Merged (#5; the style guide `docs/STYLE_GUIDE.md` was committed by Mustafa in #1) |
+| Qasim Mustafa | GC-4, GC-19, GC-20, GC-29, GC-30, GC-40 – GC-42: report, tests, presentation | ✅ Merged (#3); final report with the real results in GC-4 |
+
+**Final results** (real grid, 15 scenarios × 10 runs, K = 4 units): PSO saved 15.9% of the burned area on average, GWO 14.5%, the greedy arc 3.3% and random placement 0.2% (PSO vs GWO: Wilcoxon p = 0.026). The learned risk map reached AUC 0.777 on fires from 2022 onwards (equal weights: 0.570), and ACO crew routes came within a median 2.95% of Dijkstra. Details: `docs/report/GroupC_Final_Report.docx`, Chapter 5.
+
+**Still open:** the live API runs on the synthetic test park, and the fire model uses the published parameters (calibration on several real fires is future work).
 
 ---
 
