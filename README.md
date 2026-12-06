@@ -10,6 +10,8 @@ Supervisor: **Ahsan Javed**
 ## Contents
 
 - [What the project does](#what-the-project-does)
+- [Results](#results)
+- [Documentation](#documentation)
 - [System architecture](#system-architecture)
 - [The four swarm modules](#the-four-swarm-modules)
 - [How a response plan is found](#how-a-response-plan-is-found)
@@ -38,6 +40,42 @@ This project builds a decision-support system that answers three questions:
 | 3 | **Where should limited units go, and by which route?** | **PSO** places the units (compared with **GWO** and simple baselines); **ACO** plans the crew routes |
 
 Everything is shown on a web map where you can start a fire, set the wind and compare the spread **with and without** the optimised response.
+
+![Dashboard on the real park: PSO response plan with ACO crew routes](docs/report/figures/fig_dash_plan.png)
+
+---
+
+## Results
+
+All results are on the real 100 m grid of the park (189 × 287 cells) built from free data. Full details are in Chapter 5 of the [final report](docs/report/GroupC_Final_Report.docx).
+
+| Module | Result |
+|---|---|
+| **Fire-risk map** (PSO weights) | AUC **0.777** on fires from 2022 onwards, against 0.570 for equal weights and 0.766 for fire history alone. Learned weights: fire history 0.79, slope 0.18, fuel 0.03 |
+| **Response optimizer** (15 scenarios × 10 runs, K = 4 units) | Burned area saved against no response: **PSO 15.9%**, GWO 14.5%, greedy arc 3.3%, random 0.2%. PSO beat GWO in 10 of 15 scenarios (Wilcoxon p = 0.026) and every baseline (p < 0.001) |
+| **Re-planning** after a wind change (50 runs) | Warm-started PSO burned 1.9% less than keeping the plan, and was never worse |
+| **Crew routes** (ACO, 30 park cells) | Median gap to Dijkstra's optimum **2.95%**, 9 of 30 routes optimal. The fire-aware cost changed 1 of 20 routes near a fire |
+| **Fire model** | About 5 ms per 30-step simulation on the real grid; the PSO calibration recovered known parameters on a synthetic fire but over-fitted a single fire, so the real-grid runs use the published parameters |
+| **Tests** | 296 backend, 12 GIS and 14 frontend tests pass; 13 Postman requests with 33 tests for the API |
+
+| Burned area per method | Reduction by wind |
+|---|---|
+| ![Box plot of burned area per method](docs/report/figures/fig_burned_box.png) | ![Reduction by wind](docs/report/figures/fig_reduction_by_wind.png) |
+
+---
+
+## Documentation
+
+| Document | What is in it |
+|---|---|
+| [Final report](docs/report/GroupC_Final_Report.docx) | Introduction, literature review, methodology, implementation, results, conclusion, user guide ([how to open it](docs/report/README.md)) |
+| [Presentation](docs/presentation/GroupC_Presentation.pptx) and [demo script](docs/presentation/demo_script.md) | 12 slides, who presents what, live-demo steps and likely questions |
+| [Dashboard style guide](docs/STYLE_GUIDE.md) | Colours, type, layout, components and map symbols (GC-17) |
+| [gis/README.md](gis/README.md) | Data download, the 100 m grid, travel time, risk factors, PSO risk weights, scenarios |
+| [backend/README.md](backend/README.md) | Fire model, optimizer, API, experiments |
+| [backend/routing/README.md](backend/routing/README.md) | Road graph, ACO, fire-aware routes, experiments and statistics |
+| [frontend/README.md](frontend/README.md) | Dashboard features and data sources, rebuilding the real-park data |
+| [postman/README.md](postman/README.md) | Running the API tests |
 
 ---
 
@@ -81,10 +119,10 @@ flowchart LR
 
 | Module | Algorithm | What a particle / ant represents | Fitness (what is optimised) | Owner |
 |---|---|---|---|---|
-| **1. Fire-risk prediction** | PSO | 6 factor weights: fire history, fuel, slope, aspect, distance to roads, distance to settlements | Maximise AUC on fires from 2012–2021, tested on 2022 onwards | Khubaib |
-| **2. Fire-spread model** | PSO calibration | 4 model parameters (p_h, a, c₁, c₂) | Minimise 1 − Dice overlap with real FIRMS detections | Zain |
+| **1. Fire-risk prediction** | PSO | 6 factor weights: fire history, fuel, slope, aspect, distance to roads, distance to settlements | Maximise AUC on 2017–2021 fires (history from 2012–2016), tested on 2022 onwards | Khubaib |
+| **2. Fire-spread model** | PSO calibration | 4 model parameters (p_h, a, c₁, c₂) | Minimise 1 − Dice overlap with a recorded fire (tested on synthetic fires) | Zain |
 | **3. Response optimizer** | PSO (vs GWO, 3 baselines) | Target cells of K = 3–5 units | Minimise mean burned area + λ·travel time + penalty | Mustafa |
-| **4. Crew route planner** | ACO (vs Dijkstra) | One route from a fire station to a unit | Minimise travel time + slope + closeness to the fire | Abdullah |
+| **4. Crew route planner** | ACO, MAX-MIN (vs Dijkstra) | One route from a fire station to a unit on the OSM road and trail graph | Minimise travel time (slowed on slopes) + extra cost near the spreading fire | Abdullah |
 
 **Key formulas**
 
@@ -94,7 +132,7 @@ Fire spread       P_burn = p_h (1 + p_veg)(1 + p_den) · p_w · p_s      (Alexan
 Calibration       F_cal = 1 − 2|B ∩ H| / (|B| + |H|)
 Response fitness  F(x) = (1/S) Σ_s B_s(x) + λ·D(x) + P(x)
 PSO               v ← w·v + c1·r1·(pbest − x) + c2·r2·(gbest − x),   x ← x + v
-ACO               p_ij ∝ τ_ij^α · η_ij^β,        τ ← (1 − ρ)·τ + Σ Δτ
+ACO               p_ij ∝ τ_ij^α · η_ij^β,  η = 1 / (edge time + straight-line time to target),  τ ← (1 − ρ)·τ + Δτ_best, τ_min ≤ τ ≤ τ_max
 ```
 
 ---
@@ -123,7 +161,8 @@ flowchart TD
 ```
 
 **PSO settings:** 30 particles · 60 iterations · c₁ = c₂ = 2.0 · inertia w falling from 0.9 to 0.4 · velocity limit 20 % of the grid · early stop after 15 iterations without improvement.
-**ACO settings:** 20 ants · 100 iterations · α = 1 · β = 2 · ρ = 0.1.
+**ACO settings:** 20 ants · 100 iterations · α = 1 · β = 2 · ρ = 0.1 · MAX-MIN pheromone limits · goal-directed heuristic.
+**Experiments:** PSO and GWO with a smaller, equal budget (20 particles or wolves, 30 iterations, stop after 10 without improvement), so the 300 optimiser runs take about 80 minutes.
 
 ---
 
@@ -178,7 +217,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -r backend/requirements.txt
 
-# run the tests
+# run the tests (296 backend tests)
 cd backend
 python -m pytest -q
 
@@ -203,10 +242,27 @@ It uses the FastAPI server when it is running. Otherwise it opens the **real par
 | Fire-spread animation with play/pause and a time slider | GC-36 |
 | Unit positions with their 3 x 3 suppressed blocks, crew routes from the stations, arrival times | GC-37 |
 | Burned-area chart for every method (% change vs no response) and PSO vs GWO convergence | GC-37 |
+| Real park grid, park boundary and the 20 pre-computed real scenarios | GC-44 |
+| Live API mode with the pre-computed scenario menu | GC-45 |
+| ACO crew routes along the OSM roads and trails, compared with the shortest route | GC-46 |
 
-**Frontend tests:** `node --test "frontend/tests/*.test.mjs"` (Node 18+).
+**Frontend tests:** `node --test "frontend/tests/*.test.mjs"` (14 tests, Node 18+).
 
-**API tests (Postman):** import the two files in `postman/` into Postman, or run them from the command line with `npx newman run postman/Margalla_Wildfire_API.postman_collection.json -e postman/Local_mock_API.postman_environment.json`. That runs 7 requests and 17 assertions; see `postman/README.md`.
+**GIS tests:** `cd gis && python -m pytest -q tests` (12 tests; needs `imagecodecs` and `rasterio`).
+
+**API tests (Postman):** import the collection and an environment from `postman/` into Postman, or run them from the command line with `npx newman run postman/Margalla_Wildfire_API.postman_collection.json -e postman/FastAPI_backend.postman_environment.json` while the API runs. That runs 13 requests and 33 tests, including three invalid requests that must return 400; see `postman/README.md`.
+
+**Reproduce the results:**
+
+```bash
+cd gis
+python download_data.py && python run_pipeline.py && python make_figures.py   # grid, risk map, scenarios
+cd ../backend
+python -m routing.compare_aco_dijkstra      # ACO vs Dijkstra and fire-aware routes
+python -m experiments.run_experiments       # 15 scenarios x 10 runs, about 80 min on 2 cores
+python -m experiments.stats                 # tables, Wilcoxon tests, figures
+python -m experiments.sensitivity           # K = 2..6 units, wind x0.5 / x1.5
+```
 
 ---
 
@@ -298,9 +354,13 @@ flowchart LR
 | Endpoint | Request | Response |
 |---|---|---|
 | `GET /api/grid` | – | `rows, cols, cell_m, bounds, minutes_per_step, stations, burnable[], risk[], travel_minutes[]` (flat, row-major) |
-| `GET /api/scenarios` | – | `{scenarios: [...]}` (may be empty) |
+| `GET /api/health` | – | server status |
+| `GET /api/risk-map` | – | the fire-risk layer |
+| `GET /api/scenarios` | – | `{scenarios: [...]}` |
+| `GET /api/scenarios/{id}` | – | one pre-computed scenario with all five methods |
 | `POST /api/simulate` | `ignition, wind_dir_deg, wind_speed_kmh` | `steps, minutes_per_step, burned_cells, ignited: [[cell, step], ...]` |
 | `POST /api/optimize` | the same, plus `n_units, method` | the simulate fields, plus `cells, arrival_minutes, routes, history, fitness, n_evals, runtime_s` |
+| `POST /api/routes` | `cells: [[row, col], ...]` | a route from the nearest station to each cell, with its minutes |
 
 ---
 
@@ -308,20 +368,20 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    S["5 high-risk<br/>ignition points"] --> X["x 3 wind conditions<br/>calm, moderate, strong"]
+    S["5 high-risk<br/>ignition points"] --> X["x 3 real fire-day winds<br/>6.2, 8.3, 12.6 km/h"]
     X --> SC["15 scenarios"]
-    SC --> R["5 methods x 10 runs<br/>PSO, GWO, greedy,<br/>random, no response"]
+    SC --> R["PSO, GWO, random: 10 runs<br/>greedy, no response: 1 run"]
     R --> M["Burned area, % reduction,<br/>convergence, run time"]
     M --> W["Wilcoxon<br/>signed-rank tests"]
 ```
 
 | Module | Compared with | Metric |
 |---|---|---|
-| Fire-risk map | Equal weights, fire history only | AUC on 2022+ fires |
+| Fire-risk map | Equal weights, fire history only, fuel only | AUC on 2022+ fires |
 | Fire model | Published parameters | Dice overlap on a validation fire |
 | Response optimizer | GWO, greedy, random, no response | Burned area (ha), % reduction, Wilcoxon test |
-| Re-planning | Fixed plan | Burned area in wind-change scenarios |
-| Crew routes | Dijkstra | Gap to optimal cost, distance from the fire |
+| Re-planning | Fixed plan, cold-start PSO | Burned area in wind-change scenarios |
+| Crew routes | Dijkstra, static ACO route | Gap to the optimal time, closest approach to the fire |
 
 ---
 
@@ -329,7 +389,7 @@ flowchart LR
 
 | Member | Role |
 |---|---|
-| **Mustafa Waheed** | Response optimizer (PSO, GWO, baselines, re-planning) and web dashboard |
+| **Mustafa Waheed** | Response optimizer (PSO, GWO, baselines, re-planning), web dashboard and its style guide |
 | **Muhammad Zain ul Abidin** | FastAPI backend, fire-spread model and calibration, integration |
 | **Khubaib Nasir** | Data collection, GIS preprocessing, travel-time map, fire-risk module |
 | **Abdullah Khan** | UI/UX design, ACO route planning, experiments and statistics |
@@ -339,7 +399,7 @@ Tasks are tracked on the **Group C Jira board** (project key `GC`).
 
 ```mermaid
 gantt
-    title Project plan (28 Nov - 14 Dec 2026)
+    title Original plan (28 Nov - 14 Dec 2026)
     dateFormat YYYY-MM-DD
     axisFormat %d %b
 
@@ -368,7 +428,7 @@ gantt
 
 ## Progress
 
-All five branches were merged into `main` on 3–4 December 2026 (pull requests #1 to #7). Status on Jira (project GC):
+All five branches were merged into `main` on 3–4 December 2026 (pull requests #1 to #7); the final report, slides and route tests are in pull request #8. Status on Jira (project GC):
 
 | Member | Jira tasks | Status |
 |---|---|---|
@@ -376,11 +436,15 @@ All five branches were merged into `main` on 3–4 December 2026 (pull requests 
 | Muhammad Zain ul Abidin | GC-2, GC-12 – GC-14, GC-23, GC-24, GC-33, GC-34: API, fire model, calibration, scenarios | ✅ Merged (#2) |
 | Mustafa Waheed | GC-1, GC-15, GC-16, GC-25, GC-26, GC-35 – GC-37, GC-43 – GC-46: optimizer, dashboard, Postman, real-park data | ✅ Merged (#1, #6, #7) |
 | Abdullah Khan | GC-3, GC-17, GC-18, GC-27, GC-28, GC-38, GC-39: Figma design, style guide, road graph, ACO, experiments, statistics | ✅ Merged (#5; the style guide `docs/STYLE_GUIDE.md` was committed by Mustafa in #1) |
-| Qasim Mustafa | GC-4, GC-19, GC-20, GC-29, GC-30, GC-40 – GC-42: report, tests, presentation | ✅ Merged (#3); final report with the real results in GC-4 |
+| Qasim Mustafa | GC-4, GC-19, GC-20, GC-29, GC-30, GC-40 – GC-42: report, tests, presentation | ✅ Merged (#3); final report, slides and ACO property tests in #8 (GC-4, in review) |
 
 **Final results** (real grid, 15 scenarios × 10 runs, K = 4 units): PSO saved 15.9% of the burned area on average, GWO 14.5%, the greedy arc 3.3% and random placement 0.2% (PSO vs GWO: Wilcoxon p = 0.026). The learned risk map reached AUC 0.777 on fires from 2022 onwards (equal weights: 0.570), and ACO crew routes came within a median 2.95% of Dijkstra. Details: `docs/report/GroupC_Final_Report.docx`, Chapter 5.
 
-**Still open:** the live API runs on the synthetic test park, and the fire model uses the published parameters (calibration on several real fires is future work).
+**Still open:**
+
+- The live API starts on the synthetic test park; the dashboard shows the real park from 20 pre-computed scenarios.
+- The fire model uses the published parameters; calibration on several real Margalla fires is future work.
+- The title page of the report still needs the university logo and one enrolment number.
 
 ---
 
@@ -419,6 +483,9 @@ gitGraph
 3. Shi, Y. and Eberhart, R. (1998) A Modified Particle Swarm Optimizer. *Proc. IEEE ICEC*, 69–73.
 4. Mirjalili, S., Mirjalili, S.M. and Lewis, A. (2014) Grey Wolf Optimizer. *Advances in Engineering Software*, 69, 46–61.
 5. Dorigo, M., Maniezzo, V. and Colorni, A. (1996) Ant System. *IEEE Trans. SMC Part B*, 26(1), 29–41.
-6. Schroeder, W. et al. (2014) The New VIIRS 375 m active fire detection data product. *Remote Sensing of Environment*, 143, 85–96.
+6. Stützle, T. and Hoos, H.H. (2000) MAX–MIN Ant System. *Future Generation Computer Systems*, 16(8), 889–914.
+7. Dijkstra, E.W. (1959) A note on two problems in connexion with graphs. *Numerische Mathematik*, 1, 269–271.
+8. Derrac, J. et al. (2011) A practical tutorial on the use of nonparametric statistical tests as a methodology for comparing evolutionary and swarm intelligence algorithms. *Swarm and Evolutionary Computation*, 1(1), 3–18.
+9. Schroeder, W. et al. (2014) The New VIIRS 375 m active fire detection data product. *Remote Sensing of Environment*, 143, 85–96.
 
-Data: NASA FIRMS · ESA WorldCover · SRTM / Copernicus DEM · OpenStreetMap contributors · Open-Meteo.
+The full list is in the final report. Data: NASA FIRMS · ESA WorldCover 2021 · Copernicus GLO-30 DEM · OpenStreetMap contributors (ODbL) · Open-Meteo / ERA5.
