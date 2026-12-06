@@ -19,23 +19,24 @@
 
 ## Before the presentation
 
-1. `cd backend && pip install -r requirements.txt`
-2. Start the API: `uvicorn api.main:app --port 8001`
-3. In a second terminal: `cd frontend && python -m http.server 8000`
-4. Open `http://localhost:8000/?api=http://localhost:8001/api` (live API) and, in a second tab, `http://localhost:8000` (demo data, works offline).
-5. Keep the second tab ready: if the network or the API fails, switch to it and carry on.
+1. `pip install -r backend/requirements.txt`
+2. `cd frontend && python -m http.server 8090` and open `http://localhost:8090`. Without the API the badge reads **Pre-computed · real park grid**: the 20 real scenarios work offline, so this is the safe path for the demo.
+3. Optional, for any ignition point and wind: in a second terminal `cd backend && uvicorn api.main:app --port 8001`. The dashboard then uses the live API (it still runs on the synthetic test park; say so if asked).
+4. Keep a second tab on the real-park data ready in case the API or the network fails.
 
 ## Live demo (slide 10)
 
-1. **Risk map.** "This is the park on our grid. Darker red means higher fire risk. The black squares are fire stations."
-2. **Start a fire.** Click a dark-red cell near the southern edge. Set the wind to *toward 0° (north), 20 km/h* with the slider. Press **Simulate fire**, then **Play**. "Without a response, the fire runs uphill with the wind. Watch the burned hectares at the bottom of the panel."
-3. **Plan a response.** Keep 4 units, choose **PSO**, press **Plan response**. "PSO tried several hundred plans, each one scored by simulating the fire. Every unit protects a 3 × 3 block once it arrives; the dashed lines are the crew routes from the stations." Press **Play** again.
-4. **Compare.** Point at the bar chart: "No response, random and greedy against GWO and PSO, same fire seeds for all." Point at the convergence chart: "PSO and GWO with the same number of evaluations."
-5. **Wind matters.** Change the wind to *toward 90° (east)* and press **Plan response** again. "The plan changes with the wind: units move to the downwind side."
+1. **Risk map.** "This is Margalla Hills on our real 100 m grid, with the park boundary. Darker red means higher fire risk, learned by PSO from NASA fire detections. The black squares are the two fire stations; the dashed circles are our five high-risk ignition points."
+2. **Start a fire.** Choose **i2_moderate** from the scenario list (8.3 km/h toward 134°, the median wind at past fire hours). Press **Simulate fire**, then **Play**. "Without a response, this fire burns about 1,800 ha in two and a half hours."
+3. **Plan a response.** Keep 4 units and **PSO**, press **Plan response**, then **Play**. "PSO tried a few hundred plans, each scored by simulating the fire. Each unit protects a 3 × 3 block once it arrives. The solid lines are Abdullah's ACO crew routes along the real roads and trails; the table compares each route with the shortest road route."
+4. **Compare.** Point at the bar chart: "No response, random and greedy against GWO and PSO, with the same fire seeds for all." Point at the convergence chart: "PSO and GWO with the same budget."
+5. **Wind matters.** Choose **i2_strong** (12.6 km/h toward 102°) and plan again. "The plan changes with the wind: units move across the fire's new path."
 
 ## Questions to be ready for
 
-- *Why PSO and not just the greedy rule?* The greedy arc ignores travel time and terrain; PSO scores every candidate plan with the fire model itself.
+- *Why PSO and not just the greedy rule?* The greedy arc ignores travel time and terrain; PSO scores every candidate plan with the fire model itself. On 15 real scenarios PSO saved 15.9% against 3.3% for greedy (better in 14 of 15, p < 0.001).
+- *Is PSO really better than GWO?* Yes, but only slightly: 15.9% against 14.5%, better in 10 of 15 scenarios (Wilcoxon p = 0.026). GWO still won 5 scenarios.
 - *Why the same seeds for every plan?* Common random numbers: plans are compared on identical fire randomness, so a plan cannot win by luck.
-- *Is the fire model realistic?* It is the Alexandridis et al. (2008) CA, calibrated with PSO against FIRMS detections; Dice overlap is reported in the report.
-- *Why are the results on a synthetic grid?* The real 100 m Margalla layers were still being prepared; the code runs unchanged on them once they are added.
+- *Is the fire model realistic?* It is the Alexandridis et al. (2008) CA with the published parameters. Our PSO calibration recovered known parameters on a synthetic fire but over-fitted a single fire, so calibrating on several real Margalla fires is future work.
+- *Why ACO when Dijkstra is exact?* For a fixed cost Dijkstra is exact and faster (ACO is within a median 2.95%). ACO's cost can change with the time a crew reaches each road as the fire spreads, which a plain shortest-path search cannot handle.
+- *Why does the risk map ignore roads?* On this record satellite-detected fires are more common away from roads and villages (AUC 0.37 for nearness to roads), so PSO gave those factors no weight. We report it rather than flip the factors after seeing the data.
