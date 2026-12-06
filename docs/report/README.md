@@ -19,19 +19,21 @@
 
 Number figures, tables and equations by chapter (Figure 3.1, 3.2, ... Table 4.1, ...). Use the two caption styles: the lists of figures and tables are built from them.
 
-Grey text in square brackets is a placeholder or a question for a section owner. Replace it, then delete it.
+Grey text in square brackets is a placeholder. Two are left: the logo and one enrolment number.
 
 ## Who writes what
 
-| Chapter | Jira | Due | Status |
-|---|---|---|---|
-| Front matter, template | GC-19 | 29 Nov | Template done; title page needs the course code, enrolment numbers and logo |
-| 1 Introduction | GC-41 | 13 Dec | Draft done |
-| 2 Literature review | GC-20 | 2 Dec | Draft done |
-| 3 Methodology | GC-29 | 5 Dec | Draft done; each owner checks their section (questions marked in grey) |
-| 4 Implementation | GC-40 | 11 Dec | Draft done, with dashboard screenshots |
-| 5 Results and discussion | GC-41 | 13 Dec | Draft done on the synthetic park; risk-map and ACO results to add |
-| 6 Conclusion | GC-41 | 13 Dec | Draft done |
-| Abstract, proofread, slides | GC-42 | 14 Dec | Abstract written, proofread done; slides and demo script in `docs/presentation/` |
+| Chapter | Jira | Status |
+|---|---|---|
+| Front matter, template | GC-19 | Done (cover filled by Mustafa; the university logo still has to be pasted in) |
+| 1 Introduction | GC-41 | Done |
+| 2 Literature review | GC-20 | Done |
+| 3 Methodology | GC-29 | Done, with each owner's details (Khubaib: data and risk, `khubaib/`; Abdullah: routing) |
+| 4 Implementation | GC-40 | Done, with screenshots of the dashboard on the real park |
+| 5 Results and discussion | GC-41, GC-4 | Done on the real 100 m grid: risk map, response optimiser, re-planning, sensitivity, ACO routes |
+| 6 Conclusion | GC-41 | Done |
+| Abstract, acknowledgement, user guide, slides | GC-42, GC-4 | Done; slides and demo script in `docs/presentation/` |
+
+Still to fill in by hand: the Bahria University logo on the title page and Muhammad Zain ul Abidin's enrolment number (title page and Appendix A).
 
 Figures used in the report are in `figures/` (PNG, with the Mermaid source next to each one).
