@@ -428,7 +428,7 @@ gantt
 
 ## Progress
 
-All five branches were merged into `main` on 3–4 December 2026 (pull requests #1 to #7); the final report, slides and route tests are in pull request #8. Status on Jira (project GC):
+All five branches were merged into `main` on 3–4 December 2026 (pull requests #1 to #7); the final report, slides and route tests followed in pull request #8 (merged 6 December). Status on Jira (project GC):
 
 | Member | Jira tasks | Status |
 |---|---|---|
@@ -436,7 +436,7 @@ All five branches were merged into `main` on 3–4 December 2026 (pull requests 
 | Muhammad Zain ul Abidin | GC-2, GC-12 – GC-14, GC-23, GC-24, GC-33, GC-34: API, fire model, calibration, scenarios | ✅ Merged (#2) |
 | Mustafa Waheed | GC-1, GC-15, GC-16, GC-25, GC-26, GC-35 – GC-37, GC-43 – GC-46: optimizer, dashboard, Postman, real-park data | ✅ Merged (#1, #6, #7) |
 | Abdullah Khan | GC-3, GC-17, GC-18, GC-27, GC-28, GC-38, GC-39: Figma design, style guide, road graph, ACO, experiments, statistics | ✅ Merged (#5; the style guide `docs/STYLE_GUIDE.md` was committed by Mustafa in #1) |
-| Qasim Mustafa | GC-4, GC-19, GC-20, GC-29, GC-30, GC-40 – GC-42: report, tests, presentation | ✅ Merged (#3); final report, slides and ACO property tests in #8 (GC-4, in review) |
+| Qasim Mustafa | GC-4, GC-19, GC-20, GC-29, GC-30, GC-40 – GC-42: report, tests, presentation | ✅ Merged (#3, #8) |
 
 **Final results** (real grid, 15 scenarios × 10 runs, K = 4 units): PSO saved 15.9% of the burned area on average, GWO 14.5%, the greedy arc 3.3% and random placement 0.2% (PSO vs GWO: Wilcoxon p = 0.026). The learned risk map reached AUC 0.777 on fires from 2022 onwards (equal weights: 0.570), and ACO crew routes came within a median 2.95% of Dijkstra. Details: `docs/report/GroupC_Final_Report.docx`, Chapter 5.
 
@@ -444,7 +444,6 @@ All five branches were merged into `main` on 3–4 December 2026 (pull requests 
 
 - The live API starts on the synthetic test park; the dashboard shows the real park from 20 pre-computed scenarios.
 - The fire model uses the published parameters; calibration on several real Margalla fires is future work.
-- The title page of the report still needs the university logo and one enrolment number.
 
 ---
 

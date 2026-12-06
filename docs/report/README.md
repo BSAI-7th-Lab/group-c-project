@@ -19,13 +19,13 @@
 
 Number figures, tables and equations by chapter (Figure 3.1, 3.2, ... Table 4.1, ...). Use the two caption styles: the lists of figures and tables are built from them.
 
-Grey text in square brackets is a placeholder. Two are left: the logo and one enrolment number.
+There are no placeholders left.
 
 ## Who writes what
 
 | Chapter | Jira | Status |
 |---|---|---|
-| Front matter, template | GC-19 | Done (cover filled by Mustafa; the university logo still has to be pasted in) |
+| Front matter, template | GC-19 | Done (cover with logo, course code and every enrolment number) |
 | 1 Introduction | GC-41 | Done |
 | 2 Literature review | GC-20 | Done |
 | 3 Methodology | GC-29 | Done, with each owner's details (Khubaib: data and risk, `khubaib/`; Abdullah: routing) |
@@ -33,7 +33,5 @@ Grey text in square brackets is a placeholder. Two are left: the logo and one en
 | 5 Results and discussion | GC-41, GC-4 | Done on the real 100 m grid: risk map, response optimiser, re-planning, sensitivity, ACO routes |
 | 6 Conclusion | GC-41 | Done |
 | Abstract, acknowledgement, user guide, slides | GC-42, GC-4 | Done; slides and demo script in `docs/presentation/` |
-
-Still to fill in by hand: the Bahria University logo on the title page and Muhammad Zain ul Abidin's enrolment number (title page and Appendix A).
 
 Figures used in the report are in `figures/` (PNG, with the Mermaid source next to each one).
