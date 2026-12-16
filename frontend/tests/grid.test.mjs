@@ -4,7 +4,8 @@ import test from "node:test";
 
 import { barChart, lineChart } from "../js/charts.js";
 import {
-  CELL_BURNED, CELL_BURNING, CELL_NONE, GridGeo, angleGap, countState, fireState, formatMinutes,
+  CELL_BURNED, CELL_BURNING, CELL_NONE, GridGeo, actionSteps, angleGap, bearingDeg, compassName, countState, distanceKm,
+  fireReachMinutes, fireSide, sideText, fireState, formatMinutes,
   matchScenario, nearestScenario, paint, riskColour, routeLatLngs, routeSummary, scenarioLabel,
 } from "../js/grid.js";
 
@@ -129,4 +130,74 @@ test("routes: road geometry when present, else cell centres; summary text", () =
   assert.equal(routeSummary({ ...aco, gap_pct: 0 }), "ACO 23 min (same as shortest)");
   assert.equal(routeSummary(cells), "7 min");
   assert.equal(routeSummary(null), "");
+});
+
+test("bearing and compass names follow the map: north up, east right", () => {
+  const c = geo.cellCentre(5, 10);
+  assert.equal(compassName(bearingDeg(c, geo.cellCentre(2, 10))), "north");
+  assert.equal(compassName(bearingDeg(c, geo.cellCentre(5, 14))), "east");
+  assert.equal(compassName(bearingDeg(c, geo.cellCentre(8, 10))), "south");
+  assert.equal(compassName(bearingDeg(c, geo.cellCentre(5, 6))), "west");
+  assert.equal(compassName(359), "north");
+  assert.equal(compassName(-90), "west");
+});
+
+test("fireSide: downwind is the head, upwind the back, across the wind a flank", () => {
+  // wind blows TOWARD 90 degrees (east)
+  assert.equal(fireSide(90, 90), "head");
+  assert.equal(fireSide(140, 90), "head");
+  assert.equal(fireSide(0, 90), "flank");
+  assert.equal(fireSide(180, 90), "flank");
+  assert.equal(fireSide(270, 90), "back");
+  assert.equal(fireSide(330, 90), "back");
+});
+
+test("distanceKm: about 111 km per degree of latitude", () => {
+  assert.ok(Math.abs(distanceKm([33, 73], [34, 73]) - 111.2) < 0.5);
+  assert.equal(distanceKm([33.5, 73.5], [33.5, 73.5]), 0);
+});
+
+test("actionSteps orders units by arrival and says where each one works", () => {
+  const run = {
+    cells: [[5, 14], [5, 6], [5, 10]],
+    arrival_minutes: [58, 6, 20],
+    routes: [{ station_name: "Station A", fire_detour: false }, { station_name: "Station B" }, { station_name: "Station C", fire_detour: true }],
+  };
+  const steps = actionSteps(run, geo, [5, 10], 90);
+  assert.deepEqual(steps.map((s) => s.unit), [2, 3, 1]);
+  assert.deepEqual(steps.map((s) => s.minutes), [6, 20, 58]);
+  assert.equal(steps[0].station, "Station B");
+  assert.equal(steps[0].side, "back");
+  assert.equal(steps[0].direction, "west");
+  assert.equal(steps[1].side, "origin");
+  assert.equal(steps[1].detour, true);
+  assert.equal(steps[2].side, "head");
+  assert.match(sideText(steps[2]), /^ahead of the fire on the downwind side .*east of where it started, \d+\.\d km away$/);
+  assert.equal(sideText(steps[1]), "where the fire started");
+});
+
+test("actionSteps keeps unit order when there are no arrival times or routes", () => {
+  const steps = actionSteps({ cells: [[2, 10], [8, 10]] }, geo, [5, 10], 90);
+  assert.deepEqual(steps.map((s) => s.unit), [1, 2]);
+  assert.equal(steps[0].minutes, null);
+  assert.equal(steps[0].station, null);
+  assert.match(sideText(steps[0]), /^the north side of the fire/);
+  assert.deepEqual(actionSteps({}, geo, [5, 10], 90), []);
+});
+
+test("fireReachMinutes: first time the fire touches a unit's 3 x 3 block", () => {
+  const fire = { minutes_per_step: 5, ignited: [[geo.index(5, 10), 0], [geo.index(5, 12), 4], [geo.index(4, 13), 2]] };
+  assert.equal(fireReachMinutes(fire, geo, 5, 10), 0);
+  assert.equal(fireReachMinutes(fire, geo, 4, 12), 10);
+  assert.equal(fireReachMinutes(fire, geo, 0, 0), null);
+  assert.equal(fireReachMinutes(null, geo, 5, 10), null);
+});
+
+test("actionSteps puts units the fire never reaches last, as standby", () => {
+  const fire = { minutes_per_step: 5, ignited: [[geo.index(5, 10), 0], [geo.index(5, 14), 6]] };
+  const run = { cells: [[5, 14], [0, 0], [5, 10]], arrival_minutes: [40, 5, 20] };
+  const steps = actionSteps(run, geo, [5, 10], 90, fire);
+  assert.deepEqual(steps.map((s) => s.unit), [3, 1, 2]);
+  assert.deepEqual(steps.map((s) => s.standby), [false, false, true]);
+  assert.deepEqual(steps.map((s) => s.fireMinutes), [0, 30, null]);
 });

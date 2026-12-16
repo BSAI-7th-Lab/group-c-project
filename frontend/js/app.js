@@ -3,13 +3,14 @@
 //   GC-37  unit positions, crew routes, result charts, polish
 //   GC-44  real park grid, boundary and learned risk layer (data/park/)
 //   GC-46  ACO crew routes along the roads and trails
+//          action plan: what to do, in order, and where to start
 
 import { API_BASE, DEMO_PATH, FRAME_MS, METHOD_LABELS, PARK_PATH, UNIT_COLOURS } from "./config.js";
 import { barChart, lineChart } from "./charts.js";
 import { connect } from "./data.js";
 import {
-  CELL_NONE, FIRE_RGBA, GridGeo, countState, fireState, formatMinutes, matchScenario, nearestScenario, paint,
-  riskColour, routeLatLngs, routeSummary, scenarioLabel,
+  CELL_NONE, FIRE_RGBA, GridGeo, actionSteps, compassName, countState, fireState, formatMinutes, matchScenario,
+  nearestScenario, paint, riskColour, routeLatLngs, routeSummary, scenarioLabel, sideText,
 } from "./grid.js";
 import { createMap, loadBoundary } from "./map.js";
 
@@ -351,6 +352,13 @@ function showRun(method, run) {
       .addTo(layers.units);
   });
 
+  const first = state.ignition && actionSteps(run, state.geo, state.ignition, controls().windDir, state.runs.none)[0];
+  if (first && !first.standby) {
+    const icon = L.divIcon({ className: "start-icon", html: "<span>Start here</span>", iconSize: [84, 24], iconAnchor: [42, 40] });
+    L.marker(state.geo.cellCentre(...first.cell), { icon, keyboard: false, interactive: false, zIndexOffset: 1000 })
+      .addTo(layers.units);
+  }
+
   state.step = 0;
   renderPlayback();
   renderResults();
@@ -402,6 +410,54 @@ function stopAnimation() {
   $("play").textContent = "Play";
 }
 
+// ---------------------------------------------------------------- action plan
+
+// Whether the crew beats the fire to its spot (times from the no-response fire run).
+function reachText(step) {
+  if (step.standby) return " In this simulated run the fire never reaches this spot (fire spread is random, so other runs can differ); the crew guards it in case the fire grows.";
+  if (step.fireMinutes == null || step.minutes == null) return "";
+  const lead = step.fireMinutes - step.minutes;
+  return lead >= 0
+    ? ` Without a response, this simulated fire would get there after ${formatMinutes(step.fireMinutes)}, so the crew is in place ${formatMinutes(lead)} early.`
+    : ` The fire gets there first (after ${formatMinutes(step.fireMinutes)}), so this crew stops it spreading further.`;
+}
+
+// "What to do": the shown plan as numbered steps, first crew to arrive first.
+function actionPlan() {
+  if (!state.shown || state.shown.method === "none" || !state.ignition) return "";
+  const run = state.shown.run;
+  if (!run.cells || !run.cells.length) return "";
+  const { windDir, windSpeed } = controls();
+  const steps = actionSteps(run, state.geo, state.ignition, windDir, state.runs.none);
+  const items = steps.map((step, i) => {
+    const start = i === 0 && !step.standby;
+    const colour = UNIT_COLOURS[(step.unit - 1) % UNIT_COLOURS.length];
+    const who = `Unit ${step.unit}${step.station ? ` from ${esc(step.station)}` : ""}`;
+    const when = step.minutes != null ? `arrives in <b>${formatMinutes(step.minutes)}</b> and ` : "";
+    return `<li class="${start ? "first" : ""}${step.standby ? " standby" : ""}">
+      ${start ? '<span class="start-tag">Start here</span>' : ""}${step.standby ? '<span class="standby-tag">Standby</span>' : ""}
+      <span class="dot" style="background:${colour}"></span><b>${who}</b>: ${when}works ${step.side === "origin" ? "at " : step.side === "flank" ? "on " : ""}${sideText(step)}.
+      ${reachText(step)}${step.detour ? " Its route goes around the fire." : ""}</li>`;
+  }).join("");
+
+  const ha = haPerCell();
+  const burned = (m) => (state.runs[m].mean_burned_cells ?? state.runs[m].burned_cells) * ha;
+  const outcome = state.runs.none
+    ? `<p class="plan-outcome">Expected result: about <b>${burned(state.shown.method).toFixed(0)} ha</b> burned instead of
+      ${burned("none").toFixed(0)} ha with no response
+      (<b>${changeLabel(burned(state.shown.method), burned("none"))}</b>, mean over the fitness seeds).</p>`
+    : "";
+
+  return `<div class="action-plan">
+    <h3>What to do</h3>
+    <p>The wind (${windSpeed} km/h) pushes the fire toward the <b>${compassName(windDir)}</b>, so that side grows fastest.
+      Send all ${steps.length} crews now; they start work in this order:</p>
+    <ol>${items}</ol>
+    ${outcome}
+    <p class="hint">Plan found by ${esc(METHOD_LABELS[state.shown.method])}. Each crew stops the fire in its square on the map once it arrives.</p>
+  </div>`;
+}
+
 // ---------------------------------------------------------------- results panel
 
 function renderResults() {
@@ -445,7 +501,7 @@ function renderResults() {
       <p class="hint">${run.n_evals ? `${run.n_evals} fitness evaluations · ${run.runtime_s.toFixed(1)} s` : ""}
       ${hasAco ? "<br>Arrives: travel-time map the optimizer uses. Crew route: ACO along the roads and trails, steering clear of this run's fire, compared with the shortest road route (Dijkstra)." : ""}</p>`;
   }
-  box.innerHTML = unitsTable + bars + conv;
+  box.innerHTML = actionPlan() + unitsTable + bars + conv;
 }
 
 // ---------------------------------------------------------------- start-up
