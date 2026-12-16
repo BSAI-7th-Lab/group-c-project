@@ -162,3 +162,87 @@ export function routeSummary(route) {
   const gap = Math.abs(route.gap_pct) < 0.05 ? "same as shortest" : `${route.gap_pct > 0 ? "+" : ""}${route.gap_pct.toFixed(1)}% vs shortest`;
   return `${head} (${gap})`;
 }
+
+// ---------------------------------------------------------------- action plan (what to do, in order)
+
+const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+
+// Compass bearing in degrees (0 = north, 90 = east) from one [lat, lng] to another.
+export function bearingDeg([lat1, lng1], [lat2, lng2]) {
+  const dx = (lng2 - lng1) * Math.cos(((lat1 + lat2) / 2) * Math.PI / 180);
+  const dy = lat2 - lat1;
+  return (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
+}
+
+export function compassName(deg) {
+  return COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+}
+
+// Which part of the fire a unit works on, from the wind it is blowing TOWARD:
+// "head" (downwind, spreads fastest), "flank" (the sides) or "back" (upwind, slowest).
+export function fireSide(bearing, windDirDeg) {
+  const gap = angleGap(bearing, windDirDeg);
+  if (gap <= 60) return "head";
+  if (gap >= 120) return "back";
+  return "flank";
+}
+
+// Distance in km between two [lat, lng] points (haversine).
+export function distanceKm([lat1, lng1], [lat2, lng2]) {
+  const rad = Math.PI / 180;
+  const a = Math.sin((lat2 - lat1) * rad / 2) ** 2
+    + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin((lng2 - lng1) * rad / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(a));
+}
+
+// Minutes until the fire first reaches the block around (row, col), from a fire
+// run's ignited list ([[index, step], ...]); null if it never gets there.
+export function fireReachMinutes(fire, geo, row, col, radius = 1) {
+  if (!fire || !fire.ignited) return null;
+  const wanted = new Set();
+  for (let r = Math.max(row - radius, 0); r <= Math.min(row + radius, geo.rows - 1); r++) {
+    for (let c = Math.max(col - radius, 0); c <= Math.min(col + radius, geo.cols - 1); c++) wanted.add(geo.index(r, c));
+  }
+  let first = null;
+  for (const [i, step] of fire.ignited) {
+    if (wanted.has(i) && (first === null || step < first)) first = step;
+  }
+  return first === null ? null : first * (fire.minutes_per_step || 0);
+}
+
+// The units of a plan as ordered steps. Every unit is sent at once; the order is when
+// each one starts working. Units whose block the fire reaches (in the no-response run
+// `fire`, when given) come first, by arrival; the rest are on standby at the end.
+export function actionSteps(run, geo, ignition, windDirDeg, fire = null) {
+  const start = geo.cellCentre(...ignition);
+  const steps = (run.cells || []).map(([r, c], k) => {
+    const target = geo.cellCentre(r, c);
+    const route = (run.routes || [])[k] || null;
+    const bearing = bearingDeg(start, target);
+    const km = distanceKm(start, target);
+    return {
+      unit: k + 1,
+      station: route ? route.station_name || route.stationName || route.station : null,
+      minutes: run.arrival_minutes ? run.arrival_minutes[k] : null,
+      // a unit placed on the ignition cell itself has no side
+      side: km < 0.05 ? "origin" : fireSide(bearing, windDirDeg),
+      direction: compassName(bearing),
+      km,
+      detour: Boolean(route && route.fire_detour),
+      cell: [r, c],
+      fireMinutes: fire ? fireReachMinutes(fire, geo, r, c) : null,
+      standby: Boolean(fire) && fireReachMinutes(fire, geo, r, c) === null,
+    };
+  });
+  return steps.sort((a, b) => a.standby - b.standby
+    || (a.minutes ?? Infinity) - (b.minutes ?? Infinity) || a.unit - b.unit);
+}
+
+// Plain-English description of where a unit works (it may be waiting ahead of the fire, not on it yet).
+export function sideText(step) {
+  if (step.side === "origin") return "where the fire started";
+  const where = `${step.direction} of where it started, ${step.km.toFixed(1)} km away`;
+  if (step.side === "head") return `ahead of the fire on the downwind side (where it spreads fastest), ${where}`;
+  if (step.side === "back") return `behind the fire on the upwind side (where it spreads slowest), ${where}`;
+  return `the ${step.direction} side of the fire, ${where}`;
+}
