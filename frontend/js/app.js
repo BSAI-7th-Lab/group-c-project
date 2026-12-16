@@ -419,7 +419,7 @@ function reachText(step) {
   if (step.fireMinutes == null || step.minutes == null) return "";
   const lead = step.fireMinutes - step.minutes;
   return lead >= 0
-    ? ` Without a response, this simulated fire would get there after ${formatMinutes(step.fireMinutes)}, so the crew is in place ${formatMinutes(lead)} early.`
+    ? ` Without a response, this simulated fire would get there after ${formatMinutes(step.fireMinutes)}, ${Math.round(lead) === 0 ? "so the crew arrives just in time." : `so the crew is in place ${formatMinutes(lead)} early.`}`
     : ` The fire gets there first (after ${formatMinutes(step.fireMinutes)}), so this crew stops it spreading further.`;
 }
 
