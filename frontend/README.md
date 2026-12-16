@@ -73,3 +73,11 @@ The endpoints and JSON shapes are listed in the main README under *Interfaces be
 | `data/park/` | The same files on the real park grid (GC-44), built as above; used first when present |
 | `data/park_boundary.geojson` | Park outline from the GIS step (OSM relation 5755518); the map works without it |
 | `DEMO_CHECKLIST.md` | Steps for the final demo and the rehearsal (GC-46) |
+
+## Troubleshooting
+
+| What you see | Fix |
+|---|---|
+| Blank map, panel stuck on "Loading the grid…" or a "map library did not load" box | The browser blocked `vendor/leaflet-1.9.4/leaflet.js` because its bytes changed (usually Git converting line endings on Windows). `.gitattributes` now stops this for new checkouts. To repair an old one, delete the file and run `git -c core.autocrlf=false checkout -- frontend/vendor` from the repository root. |
+| Old screens or a missing feature after a `git pull` | The browser kept the old JavaScript. Reload with **Ctrl + Shift + R**. |
+| `PermissionError: [WinError 10013]` when starting the server | Another program is using port 8000. Use another port, e.g. `python -m http.server 8765`, and open http://localhost:8765. |

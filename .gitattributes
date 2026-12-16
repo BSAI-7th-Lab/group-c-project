@@ -1,0 +1,4 @@
+# Never change line endings in vendored files: index.html checks their
+# SHA-256 (Subresource Integrity), so a converted leaflet.js is blocked
+# and the map stays blank.
+frontend/vendor/** -text

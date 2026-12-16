@@ -172,6 +172,10 @@ table.units th, table.units td { text-align: left; padding: 3px 4px; border-bott
   border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
+.map-error { margin: 15vh auto; max-width: 420px; padding: 16px 20px; border: 2px solid var(--accent);
+  border-radius: 8px; background: var(--panel); color: var(--ink); font-size: 14px; }
+.map-error p { margin: 8px 0 0; }
+
 /* ---------- action plan (what to do) */
 .action-plan { border: 2px solid var(--accent); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; background: #fff7f4; }
 .action-plan h3 { margin: 0 0 6px; font-size: 15px; color: var(--accent); }
