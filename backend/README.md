@@ -44,7 +44,7 @@ It has the same call signature as the stand-in models, so `optimizer.runner.run(
 
 **Grid folder expected from GC-10/GC-11:** `meta.json` with `cell_m`, `bounds` `[south, west, north, east]` and `crs`, plus `.npy` layers of one shape (row 0 = north): `elevation` (metres, needed for slope), `worldcover` (ESA class codes) or `burnable` / `non_burnable`, `travel_time`, `risk`.
 
-**API.** It follows the JSON shapes in `optimizer/export.py`, so the dashboard (`?api=http://localhost:8001/api`) and the Postman collection run against it unchanged. Until the real layers exist it uses the synthetic demo grid (flat, so slope plays no part) with the real fire model; crew routes are shortest paths until ACO (GC-27) is ready.
+**API.** It follows the JSON shapes in `optimizer/export.py`, so the dashboard (`?api=http://localhost:8001/api`) and the Postman collection run against it unchanged. It still runs on the synthetic demo grid (flat, so slope plays no part) with the real fire model, and its crew routes are grid shortest paths. The experiments and the dashboard's pre-computed scenarios use the real grid and the ACO routes; moving the API to them is future work.
 
 **Demo from a fresh clone (GC-34).** `pip install -r requirements.txt`, `uvicorn api.main:app --port 8001`, serve `frontend/` (`python -m http.server 8090`) and open `http://localhost:8090/?api=http://localhost:8001/api`. The 15 pre-computed scenarios come back in a few milliseconds; any other ignition point or wind runs live (about 3 s for PSO).
 
