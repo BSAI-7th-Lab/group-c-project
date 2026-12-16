@@ -18,7 +18,8 @@ Opening `index.html` straight from the file system does not work, because browse
    - the crew route from its station: with the real park data these are Abdullah's ACO routes along the OSM roads and trails (solid lines), planned to keep clear of that run's fire; on the synthetic grid they are grid shortest paths (dashed)
    - the unit's arrival time
    - the fire spreading with the units in place
-5. **Results:** a table of the plan's units (station, arrival time and, for ACO routes, the route time and its gap to the shortest road route), a burned-area chart for every method (with the % change against no response), and PSO vs GWO convergence.
+5. **What to do:** the plan as plain steps at the top of the results. It names the side the wind pushes the fire toward, then lists the crews in the order they start work, each with its station, arrival time and where it works (ahead of the fire on the downwind side, on a flank, or behind it, with the direction and distance from where the fire started). It compares each arrival with when the no-response fire would reach that spot. The first crew whose spot the fire reaches is marked **Start here**, also on the map; crews whose spot this simulated fire never reaches are marked **Standby**. It ends with the expected burned area against no response.
+6. **Results:** a table of the plan's units (station, arrival time and, for ACO routes, the route time and its gap to the shortest road route), a burned-area chart for every method (with the % change against no response), and PSO vs GWO convergence.
 
 ## Data sources
 
@@ -64,7 +65,7 @@ The endpoints and JSON shapes are listed in the main README under *Interfaces be
 | `js/config.js` | API address, demo data path, colours, labels |
 | `js/app.js` | The dashboard: layers, controls, animation, results |
 | `js/map.js` | Base map, topographic tiles, park boundary |
-| `js/grid.js` | Grid ↔ map coordinates, fire states, risk colours (no DOM, unit-tested) |
+| `js/grid.js` | Grid ↔ map coordinates, fire states, risk colours, action-plan steps (no DOM, unit-tested) |
 | `js/data.js` | Demo and API data sources with the same interface |
 | `js/charts.js` | Small SVG bar and line charts |
 | `tests/grid.test.mjs` | Unit tests: `node --test "frontend/tests/*.test.mjs"` |
