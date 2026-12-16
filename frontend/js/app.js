@@ -354,7 +354,8 @@ function showRun(method, run) {
 
   const first = state.ignition && actionSteps(run, state.geo, state.ignition, controls().windDir, state.runs.none)[0];
   if (first && !first.standby) {
-    const icon = L.divIcon({ className: "start-icon", html: "<span>Start here</span>", iconSize: [84, 24], iconAnchor: [42, 40] });
+    // a pulsing ring around that unit's marker, with a small tag just above it
+    const icon = L.divIcon({ className: "start-icon", html: "<i></i><span>Start</span>", iconSize: [36, 36] });
     L.marker(state.geo.cellCentre(...first.cell), { icon, keyboard: false, interactive: false, zIndexOffset: 1000 })
       .addTo(layers.units);
   }
