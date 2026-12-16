@@ -29,7 +29,7 @@ There are no placeholders left.
 | 1 Introduction | GC-41 | Done |
 | 2 Literature review | GC-20 | Done |
 | 3 Methodology | GC-29 | Done, with each owner's details (Khubaib: data and risk, `khubaib/`; Abdullah: routing) |
-| 4 Implementation | GC-40 | Done, with screenshots of the dashboard on the real park |
+| 4 Implementation | GC-40, GC-4 | Done, with screenshots of the dashboard on the real park, including the What to do panel |
 | 5 Results and discussion | GC-41, GC-4 | Done on the real 100 m grid: risk map, response optimiser, re-planning, sensitivity, ACO routes |
 | 6 Conclusion | GC-41 | Done |
 | Abstract, acknowledgement, user guide, slides | GC-42, GC-4 | Done; slides and demo script in `docs/presentation/` |
