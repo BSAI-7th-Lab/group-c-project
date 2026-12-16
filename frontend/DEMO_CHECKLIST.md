@@ -12,6 +12,7 @@ This goes with Qasim's presenter script (`docs/presentation/demo_script.md`, GC-
   - [ ] the fire starts at the red ignition marker and spreads with the wind arrow
   - [ ] the four units sit near the fire, and each crew route (solid line) runs from a fire station along roads and trails to its unit
   - [ ] the units table shows the station, the arrival time and "ACO … vs shortest"
+  - [ ] **What to do** lists the four crews, with **Start here** on the first one (or **Standby** on crews the fire never reaches), and the **Start** tag on the map is at the same unit
   - [ ] the bar chart shows all five methods
 - [ ] Take the report screenshots (GC-40): the risk map, a fire with no response, the PSO plan with routes, the results panel, and one wind-change scenario.
 
@@ -19,8 +20,8 @@ This goes with Qasim's presenter script (`docs/presentation/demo_script.md`, GC-
 
 - [ ] `cd backend && uvicorn api.main:app --port 8001` (Zain)
 - [ ] `cd frontend && python -m http.server 8000`
-- [ ] **Tab 1:** `http://localhost:8000/?api=http://localhost:8001/api`. The badge says "Live API".
-- [ ] **Tab 2:** `http://localhost:8000/?demo`. The badge says "Pre-computed · real park grid". This is the fallback if the API fails.
+- [ ] **Tab 1:** `http://localhost:8000/?api=http://localhost:8001/api`. The badge says "Live API". This is the synthetic test park, so use Tab 2 to show the real one.
+- [ ] **Tab 2:** `http://localhost:8000/?demo`. The badge says "Pre-computed · real park grid". Use this tab for the main demo; it also works if the API fails.
 - [ ] **Tab 3:** `http://localhost:8000/?demo&data=demo`, the synthetic grid. Use it only if the real data is missing.
 - [ ] Leaflet is served from `vendor/`, so the page works offline. Only the background map tiles need the internet, and the risk map, fire, units and routes still show without them.
 - [ ] Browser zoom at 100 %, window maximised, side panel fully visible.

@@ -32,8 +32,8 @@ cd frontend && python -m http.server 8000           # terminal 2: open http://lo
 
 | Mode | When | What works |
 |---|---|---|
-| Live API | The FastAPI server answers (default), or `?api=<url>` points at another server | Any ignition cell, any wind, 3–5 units, every method. The **Pre-computed scenario** menu lists Zain's 15 scenarios (GC-34); choosing one loads all five methods from file at once, which makes it the safe path for the live demo. |
-| Real park, pre-computed (GC-44) | The API is not running and `data/park/` exists | The 15 + 5 real scenarios (GC-31) on the real 100 m grid, with the cellular-automaton fire model and ACO crew routes. A click snaps to the nearest scenario point. Badge: "Pre-computed · real park grid". |
+| Live API | The FastAPI server answers (default), or `?api=<url>` points at another server | Runs on the **synthetic test park**, not the real grid. Any ignition cell, any wind, 3–5 units, every method. The **Pre-computed scenario** menu lists Zain's 15 scenarios (GC-34); choosing one loads all five methods from file at once, which makes it the safe path when showing the live API. |
+| Real park, pre-computed (GC-44) | The API is not running, or `?demo` is in the URL, and `data/park/` exists | The 15 + 5 real scenarios (GC-31) on the real 100 m grid, with the cellular-automaton fire model and ACO crew routes. A click snaps to the nearest scenario point. Badge: "Pre-computed · real park grid". |
 | Demo data | No API and no `data/park/`, or `?demo&data=demo` in the URL | 16 pre-computed scenarios on a synthetic grid. A click snaps to the nearest scenario point (dashed circles). |
 
 The demo data is a **synthetic** grid with a stand-in fire model. It is labelled "Demo data (synthetic)" in the top bar. The unit plans in it come from the project's real optimizer code. To rebuild it, run `python -m demo.build_demo` in `backend/`.

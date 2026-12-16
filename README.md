@@ -8,7 +8,7 @@ Predict where fires start, simulate how they spread, and use swarm intelligence 
 ![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)
 ![Leaflet](https://img.shields.io/badge/Map-Leaflet%201.9.4-199900?logo=leaflet&logoColor=white)
 ![Swarm algorithms](https://img.shields.io/badge/Swarm-PSO%20%7C%20GWO%20%7C%20ACO-orange)
-![Tests](https://img.shields.io/badge/tests-296%20backend%20%7C%2012%20GIS%20%7C%2014%20frontend%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-296%20backend%20%7C%2012%20GIS%20%7C%2021%20frontend%20passing-brightgreen)
 
 Swarm Intelligence (AIL 310) semester project · BS(AI) 7th semester · Group C · Department of Computer Science, Bahria University, Islamabad Campus · Fall 2026 · Supervisor: **Ahsan Javed**
 
@@ -49,7 +49,7 @@ The Margalla Wildfire Planner is a decision-support system that answers three qu
 
 Everything is shown on a web map. You can start a fire, set the wind, and compare the spread **with and without** the optimised response.
 
-All work runs on a real 100 m grid of the park (189 × 287 cells), built from free data.
+The risk-map, response, re-planning and route results all come from a real 100 m grid of the park (189 × 287 cells), built from free data. The dashboard shows this grid from pre-computed scenarios; the live API still runs on a small synthetic test park (see [Getting started](#getting-started)).
 
 ![Dashboard on the real park: PSO response plan with ACO crew routes](docs/report/figures/fig_dash_plan.png)
 
@@ -66,7 +66,7 @@ All results are on the real park grid. Full details are in Chapter 5 of the [fin
 | **Re-planning** after a wind change (50 runs) | Warm-started PSO burned 1.9% less than keeping the plan, and was never worse |
 | **Crew routes** (ACO, 30 park cells) | Median gap to Dijkstra's optimum **2.95%**; 9 of 30 routes optimal. The fire-aware cost changed 1 of 20 routes near a fire |
 | **Fire model** | About 5 ms per 30-step simulation on the real grid. PSO calibration recovered known parameters on a synthetic fire but over-fitted a single real fire, so the real-grid runs use the published parameters |
-| **Tests** | 296 backend, 12 GIS and 14 frontend tests pass; 13 Postman requests with 33 tests for the API |
+| **Tests** | 296 backend, 12 GIS and 21 frontend tests pass; 13 Postman requests with 33 tests for the API |
 
 | Burned area per method | Reduction by wind |
 |---|---|
@@ -76,9 +76,9 @@ All results are on the real park grid. Full details are in Chapter 5 of the [fin
 
 ## Dashboard features
 
-The dashboard is a Leaflet web map. It uses the live API when it is running and falls back to pre-computed real-park data when it is not, so it also works offline.
+The dashboard is a Leaflet web map. It uses the live API when it is running and falls back to pre-computed real-park data when it is not, so it also works offline. After **Plan response**, the **What to do** panel turns the optimiser's plan into plain steps: which crew starts first, when each one arrives and where it works.
 
-| Feature | Jira |
+| Feature | Jira / PR |
 |---|---|
 | Fire-risk layer with opacity control and legend | GC-36 |
 | Click the map to set the ignition point; wind direction and speed with a compass | GC-36 |
@@ -88,6 +88,8 @@ The dashboard is a Leaflet web map. It uses the live API when it is running and 
 | Real park grid, park boundary and the 20 pre-computed real-park scenarios | GC-44 |
 | Live API mode with the pre-computed scenario menu | GC-45 |
 | ACO crew routes along OSM roads and trails, compared with the shortest route | GC-46 |
+| **What to do** panel: crews in working order, with station, arrival time, side of the fire and how early they get there; crews the simulated fire never reaches are marked **Standby** | PR #11 |
+| **Start** marker on the map at the first crew to send into action | PR #11, #12 |
 
 Colours, type, layout and map symbols follow the [dashboard style guide](docs/STYLE_GUIDE.md) (WCAG AA contrast).
 
@@ -230,7 +232,7 @@ group-c-project/
 ├── frontend/
 │   ├── index.html        # dashboard page
 │   ├── css/ js/ vendor/  # styles, app code, offline Leaflet
-│   ├── tests/            # Node unit tests (14)
+│   ├── tests/            # Node unit tests (21)
 │   └── data/             # park/ (real park, pre-computed), demo/ (synthetic), park boundary
 ├── postman/              # Postman collection + environments (API tests)
 ├── docs/                 # style guide, final report, presentation and demo script
@@ -268,7 +270,16 @@ python -m http.server 8000
 # open http://localhost:8000
 ```
 
-With the API running, the dashboard is in live mode. Without it, it opens the **real park** from `frontend/data/park/` (badge "Pre-computed · real park grid"). Add `?demo&data=demo` to the URL to see the synthetic demo data instead.
+The badge at the top right shows which data you are looking at:
+
+| Open | Badge | What you get |
+|---|---|---|
+| `http://localhost:8000/?demo` | Pre-computed · real park grid | The **real park**: 20 scenarios with ACO crew routes. The API is not needed. **Use this for demos.** |
+| `http://localhost:8000` with the API running | Live API | Any ignition point, wind and 3–5 units, computed on request. It runs on a **synthetic test park** (50 × 139 cells of 200 m) with shortest-path routes, not on the real grid. |
+| `http://localhost:8000` without the API | Pre-computed · real park grid | The same as `?demo` |
+| `http://localhost:8000/?demo&data=demo` | Demo data (synthetic) | Pre-computed synthetic demo data |
+
+**Try it:** open `?demo`, choose `i3_moderate`, press **Simulate fire**, then **Plan response**, and read **What to do** in the results.
 
 **Call the optimizer from Python:**
 
@@ -326,8 +337,8 @@ Wind direction is the direction the wind blows **toward** (0 = north, 90 = east)
 | Suite | Command | Tests |
 |---|---|---|
 | Backend | `cd backend && python -m pytest -q` | 296 |
-| GIS | `cd gis && python -m pytest -q tests` (needs `rasterio`, `imagecodecs`) | 12 |
-| Frontend | `node --test "frontend/tests/*.test.mjs"` | 14 |
+| GIS | `cd gis && python -m pytest -q tests` (needs `shapely`, `rasterio`, `imagecodecs`) | 12 |
+| Frontend | `node --test "frontend/tests/*.test.mjs"` | 21 |
 | API (Postman) | `npx newman run postman/Margalla_Wildfire_API.postman_collection.json -e postman/FastAPI_backend.postman_environment.json` (API running) | 13 requests, 33 tests |
 
 ---
@@ -357,7 +368,7 @@ Wind direction is the direction the wind blows **toward** (0 = north, 90 = east)
 | **Abdullah Khan** | 01-136232-085 | UI/UX design, ACO route planning, experiments and statistics |
 | **Qasim Mustafa** | 01-136232-079 | Documentation, report, testing and presentation |
 
-**Supervisor:** Ahsan Javed. Work ran from 28 Nov to 14 Dec 2026 in three sprints, tracked on the Group C Jira board (project key `GC`), with every change merged into `main` through a reviewed pull request.
+**Supervisor:** Ahsan Javed. Work ran from 28 Nov to 14 Dec 2026 in three sprints, tracked on the Group C Jira board (project key `GC`); the What to do panel was added on 16 Dec. Every change was merged into `main` through a reviewed pull request.
 
 ---
 

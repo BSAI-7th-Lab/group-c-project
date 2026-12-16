@@ -96,6 +96,8 @@ low to high. This is a sequential yellow-orange-red ramp. Do not use a rainbow.
 | **Checkbox row** | `label.check`: flex, 6 px gap |
 | **Status box** | See status colours. Always write a full sentence. |
 | **Mode badge** | Pill at the right of the top bar: "demo" (amber) or "api" (green) |
+| **What to do box** | `#fff7f4` fill, 2 px `--accent` border, radius 8, 10×12 px padding, 15 px `--accent` heading, 13 px steps |
+| **Start here / Standby tag** | White 700 11 px text on `--accent` / `--muted`, radius 4 |
 | **Results table** | 12 px, full width, 1 px `--line` row rules, 9 px colour dot per unit |
 | **Bar chart** | Bars `#c7cfca`, best bar `--accent`, note text `--forest` 600 |
 | **Line chart** | 2 px lines, PSO `--pso`, GWO `--gwo`, grid `--line` |
@@ -110,6 +112,7 @@ low to high. This is a sequential yellow-orange-red ramp. Do not use a rainbow.
 | Fire-front ring | `#b23a1e`, weight 2, dash `3 3`, 5 % fill |
 | Fire station | 2 px square-ish `--ink` marker with white border |
 | Response unit | 22 px circle in its unit colour, white bold number, white 2 px border |
+| Start marker | 36 px pulsing ring, 3 px `--accent`, around the first unit, with a small "Start" tag above it. It does not pulse when the user prefers reduced motion |
 | Route on roads | Unit colour, weight 4, solid, 90 % opacity |
 | Route off-road (walking) | Unit colour, weight 3, dash `6 5` |
 | Blocked cell (firebreak) | Unit colour, 1.5 px outline, 12 % fill |
