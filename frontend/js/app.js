@@ -24,6 +24,17 @@ const state = {
   step: 0, timer: null,
 };
 
+// Leaflet comes from frontend/vendor and is integrity-checked. If the browser
+// blocked it, say so instead of leaving a blank map.
+if (typeof window.L === "undefined") {
+  $("map").innerHTML = '<div class="map-error"><b>The map library did not load.</b>'
+    + "<p>Reload with Ctrl + Shift + R. If the map is still blank, restore frontend/vendor "
+    + "from GitHub (see frontend/README.md, Troubleshooting).</p></div>";
+  $("status").textContent = "The map could not start.";
+  $("source-badge").textContent = "Map failed";
+  throw new Error("Leaflet did not load (blocked or missing frontend/vendor/leaflet-1.9.4/leaflet.js)");
+}
+
 const map = createMap("map");
 const layers = {
   risk: null, fire: null,
